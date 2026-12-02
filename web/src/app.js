@@ -3112,15 +3112,25 @@ btnConfirmUsbFlash.addEventListener("click", async () => {
 
 let currentOtaUrl = null;
 let cloudFwRequest = 0;
+let otaChannel = "production";
+const OTA_CHANNEL_SUFFIX = { production: "_pre", dev: "_dev" }; // names of the files of a release
+
+function setOtaChannel(channel) {
+  otaChannel = channel;
+  $("btnOtaProduction").setAttribute("aria-pressed", String(channel === "production"));
+  $("btnOtaDev").setAttribute("aria-pressed", String(channel === "dev"));
+  $("otaDevNotice").hidden = channel !== "dev";
+  checkCloudFw();
+}
 
 async function checkCloudFw() {
-  const request = ++cloudFwRequest; // a newer request (device type changed) wins
+  const request = ++cloudFwRequest; // a newer request (device type or release changed) wins
   otaVersion.textContent = "wird geladen…";
   btnConfirmOta.disabled = true;
   currentOtaUrl = null;
   try {
-    const type = otaDeviceSelect.value;
-    const targetUrl = `./factory/espfota_${type}_pre.json`;
+    const type = otaDeviceSelect.value + OTA_CHANNEL_SUFFIX[otaChannel];
+    const targetUrl = `./factory/espfota_${type}.json`;
     let isFallback = false;
     let res = await fetchWithProxy(targetUrl);
 
@@ -3128,7 +3138,7 @@ async function checkCloudFw() {
     const isHtml = res.ok && res.headers.get("content-type")?.includes("text/html");
     if (!res.ok || isHtml) {
       console.log("Local fetch failed or returned HTML. Trying remote fallback...");
-      const fallbackUrl = `http://ul.epaperframe.de/espfota_${type}_pre.json`;
+      const fallbackUrl = `http://ul.epaperframe.de/espfota_${type}.json`;
       res = await fetchWithProxy(fallbackUrl);
       isFallback = true;
     }
@@ -3141,9 +3151,9 @@ async function checkCloudFw() {
 
     // If we fell back to the remote server, use the remote binary URL
     if (isFallback) {
-      currentOtaUrl = data.url || `http://ul.epaperframe.de/firmware_${type}_pre.bin`;
+      currentOtaUrl = data.url || `http://ul.epaperframe.de/firmware_${type}.bin`;
     } else {
-      currentOtaUrl = `./factory/firmware_${type}_pre.bin`;
+      currentOtaUrl = `./factory/firmware_${type}.bin`;
     }
     btnConfirmOta.disabled = false;
   } catch (e) {
@@ -3174,10 +3184,12 @@ btnFetchOriginalFw.addEventListener("click", async () => {
   if (state.otaMethod === "ble" && !(await ensureBleConnected())) return;
   prepareDeviceSelect(otaDeviceSelect);
   openDialog(otaDialog);
-  checkCloudFw();
+  setOtaChannel("production");
 });
 
 otaDeviceSelect.addEventListener("change", checkCloudFw);
+$("btnOtaProduction").addEventListener("click", () => setOtaChannel("production"));
+$("btnOtaDev").addEventListener("click", () => setOtaChannel("dev"));
 btnCancelOta.addEventListener("click", () => closeDialog(otaDialog));
 
 btnConfirmOta.addEventListener("click", async () => {

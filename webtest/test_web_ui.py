@@ -1647,6 +1647,51 @@ def test_cloud_firmware_update(app_session):
     run(body())
 
 
+def test_cloud_firmware_offers_the_dev_release(app_session):
+    """The dialog of the cloud firmware switches between Production and Dev. Dev says what it means
+    for the automatic updates."""
+
+    async def body():
+        dev_firmware = assets.firmware_image(seed=12)
+        files = {
+            "factory/espfota_epd7_pre.json": json.dumps({"version": "3.0.99"}).encode(),
+            "factory/firmware_epd7_pre.bin": assets.firmware_image(seed=11),
+            "factory/espfota_epd7_dev.json": json.dumps({"version": "3.0.412"}).encode(),
+            "factory/firmware_epd7_dev.bin": dev_firmware,
+        }
+        device = SimulatedDevice()
+        async with app_session(device, files=files) as (app, site):
+            version = "v => document.getElementById('otaVersion').textContent === v"
+            await app.connect()
+            await app.open_more_firmware()
+            await app.click("#btnFetchOriginalFw")
+            await app.page.wait_for_function(version, arg="3.0.99")
+            assert await app.page.get_attribute("#btnOtaProduction", "aria-pressed") == "true"
+            assert await hidden(app, "#otaDevNotice") and await app.locator("#btnConfirmOta").is_enabled()
+
+            await app.click("#btnOtaDev")
+            await app.page.wait_for_function(version, arg="3.0.412")
+            notice = await app.text("#otaDevNotice")
+            assert "keine automatischen OTA-Updates" in notice and "zu Production zurückkehrst" in notice
+
+            await app.click("#btnOtaProduction")
+            await app.page.wait_for_function(version, arg="3.0.99")
+            assert await hidden(app, "#otaDevNotice")
+
+            # the dialog opens with Production again; Dev is installed over Bluetooth as well
+            await app.click("#btnCancelOta")
+            await app.click("#btnFetchOriginalFw")
+            await app.page.wait_for_function(version, arg="3.0.99")
+            assert await app.page.get_attribute("#btnOtaProduction", "aria-pressed") == "true"
+            await app.click("#btnOtaDev")
+            await app.page.wait_for_function(version, arg="3.0.412")
+            title, message = await app.transfer(lambda: app.click("#btnConfirmOta"))
+            assert title == "Firmware installiert", message
+            assert device.firmware == dev_firmware
+
+    run(body())
+
+
 def broken_firmware(kind):
     """A firmware file with exactly one defect, so each check of the page is tested on its own."""
     if kind == "html":

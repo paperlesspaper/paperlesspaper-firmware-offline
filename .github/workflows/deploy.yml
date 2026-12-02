@@ -481,6 +481,11 @@ jobs:
           curl -L -o site/factory/firmware_epd7.bin http://ul.epaperframe.de/firmware_epd7.bin
           curl -L -o site/factory/espfota_epd13.json http://ul.epaperframe.de/espfota_epd13.json
           curl -L -o site/factory/firmware_epd13.bin http://ul.epaperframe.de/firmware_epd13.bin
+          # Dev versions (branch paper-l)
+          curl -L -o site/factory/espfota_epd7_dev.json http://ul.epaperframe.de/espfota_epd7_dev.json
+          curl -L -o site/factory/firmware_epd7_dev.bin http://ul.epaperframe.de/firmware_epd7_dev.bin
+          curl -L -o site/factory/espfota_epd13_dev.json http://ul.epaperframe.de/espfota_epd13_dev.json
+          curl -L -o site/factory/firmware_epd13_dev.bin http://ul.epaperframe.de/firmware_epd13_dev.bin
           # The dev UI loads ./factory/ relative to its own folder.
           if [ -f site/dev/index.html ]; then
             cp -r site/factory site/dev/factory

@@ -1038,12 +1038,23 @@
                     <option value="epd13">13.3" Paper L (epd13)</option>
                 </select>
             </div>
+            <div class="field">
+                <span class="form-label" id="otaChannelTitle">Release</span>
+                <div class="seg" role="group" aria-labelledby="otaChannelTitle">
+                    <button type="button" id="btnOtaProduction" class="seg-btn" aria-pressed="true">Production</button>
+                    <button type="button" id="btnOtaDev" class="seg-btn" aria-pressed="false">Dev</button>
+                </div>
+            </div>
             <div class="kv-list">
                 <div class="kv-row">
                     <span class="kv-key">Gefundene Version</span>
                     <span class="kv-val" id="otaVersion">wird geladen…</span>
                 </div>
             </div>
+            <p class="callout callout-warn" id="otaDevNotice" hidden>
+                <span class="callout-caption">⚠️ Dev-Release</span>
+                Die Dev-Release ist ein Vorab-Stand zum Testen. <strong>Mit ihr bekommt das E-Paper keine automatischen OTA-Updates mehr.</strong> Die gibt es erst wieder, wenn du zu Production zurückkehrst: Dafür ist ein erneutes Update mit diesem Tool nötig.
+            </p>
             <div class="modal-actions">
                 <button type="button" id="btnCancelOta" class="btn-neu">Abbrechen</button>
                 <button type="button" id="btnConfirmOta" class="btn-neu btn-neu-signal btn-grow" disabled>Update starten</button>
