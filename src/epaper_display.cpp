@@ -1,7 +1,7 @@
 #include "epaper_display.h"
-#include <Arduino.h>
 #include "storage.h"
 #include "usb_link.h"
+#include <Arduino.h>
 #include <WiFi.h>
 #include <qrcode.h>
 
@@ -515,6 +515,83 @@ int setImageFromFS(String fileName, bool doRefresh) {
    // Stable marker line for the HIL testbench (0 = image shown, <0 = error)
    Serial.printf("[EPD] Set Image Done: %d\n", result);
    return result;
+}
+
+// Colors: 0:Black 1:Blue 2:Green 3:Red 4:XX 5:Yellow 6:White
+void displayNoiseTest(int16_t x, int16_t y, int16_t w, int16_t h, bool doQuickRefresh) {
+   static const uint16_t noiseColors[6] = {
+       GxEPD_BLACK, GxEPD_WHITE, GxEPD_YELLOW,
+       GxEPD_RED, GxEPD_BLUE, GxEPD_GREEN};
+
+   display.enableQuickRefresh(displaySettings.displayQuickRefreshTime, doQuickRefresh);
+   display.init(115200);
+   display.setRotation(0);
+
+   const int16_t dispW = display.width();
+   const int16_t dispH = display.height();
+   const bool isPartial = (w > 0 && h > 0);
+
+   if (isPartial) {
+      if (x < 0) {
+         w += x;
+         x = 0;
+      }
+      if (y < 0) {
+         h += y;
+         y = 0;
+      }
+      if (x >= dispW || y >= dispH || w <= 0 || h <= 0) {
+         Serial.println("[EPD] NoiseTest: rectangle out of bounds");
+         return;
+      }
+      if (x + w > dispW)
+         w = dispW - x;
+      if (y + h > dispH)
+         h = dispH - y;
+      display.setPartialWindow(x, y, w, h);
+      Serial.printf("[EPD] NoiseTest PARTIAL (%d, %d, %d x %d)\n", x, y, w, h);
+   }
+   else {
+      x = 0;
+      y = 0;
+      w = dispW;
+      h = dispH;
+      display.setFullWindow();
+      Serial.printf("[EPD] NoiseTest FULL (%d x %d)\n", w, h);
+   }
+
+   const uint32_t baseSeed = esp_random() | 1UL;
+   const uint16_t totalPages = display.pages();
+   const int16_t pageH = (dispH + totalPages - 1) / totalPages;
+   uint16_t pageIdx = 0;
+
+   unsigned long startMs = millis();
+   display.firstPage();
+   do {
+      uint16_t p = pageIdx % totalPages;
+      int16_t pyStart = y + p * pageH;
+      int16_t pyEnd = pyStart + pageH;
+      if (pyEnd > y + h)
+         pyEnd = y + h;
+
+      for (int16_t py = pyStart; py < pyEnd; py++) {
+         uint32_t rng = baseSeed ^ (uint32_t(py + 1) * 0x9E3779B9UL);
+         if (rng == 0)
+            rng = 0x6D2B79F5UL;
+         for (int16_t px = x; px < x + w; px++) {
+            rng ^= rng << 13;
+            rng ^= rng >> 17;
+            rng ^= rng << 5;
+            display.drawPixel(px, py, noiseColors[rng % 6]);
+         }
+         if ((py & 0x0F) == 0)
+            yield();
+      }
+      pageIdx++;
+   }
+   while (display.nextPage());
+
+   Serial.printf("[EPD] NoiseTest done in %lu ms\n", millis() - startMs);
 }
 
 void displayWipe(bool quick) {

@@ -95,22 +95,22 @@
 #define EEPROM_SIZE 2048          // EEPROM size
 #define EEPROM_SETTINGS_ADR 500   // start address to store settings
 #define BLE_BUFFER_SIZE 32768
-#define UPLOAD_MIN_WINDOW 4096    // smallest receive buffer of an upload
-#define UPLOAD_HEAP_RESERVE 24576 // heap that stays free next to the receive buffer
+#define UPLOAD_MIN_WINDOW 4096      // smallest receive buffer of an upload
+#define UPLOAD_HEAP_RESERVE 24576   // heap that stays free next to the receive buffer
 #define UPDATE_MIN_FREE_HEAP 102400 // less than this after the setup mode: a download over TLS may fail
-#define MAX_SETTING_STRING_LEN 128 // max characters of a string setting (EEPROM slot is 130 bytes)
-#define MAX_WIFI_SSID_LEN 32       // EEPROM 0-39
-#define MAX_WIFI_PASS_LEN 64       // EEPROM 40-105
-#define MIN_SLEEP_TIMEOUT 60       // seconds
-#define MAX_SLEEP_TIMEOUT 2592000  // seconds (30 days)
+#define MAX_SETTING_STRING_LEN 128  // max characters of a string setting (EEPROM slot is 130 bytes)
+#define MAX_WIFI_SSID_LEN 32        // EEPROM 0-39
+#define MAX_WIFI_PASS_LEN 64        // EEPROM 40-105
+#define MIN_SLEEP_TIMEOUT 60        // seconds
+#define MAX_SLEEP_TIMEOUT 2592000   // seconds (30 days)
 
 #define DEFAULT_SLEEP 3600 // Default time how long to sleep after update
 #define FAILSAVE_TIMER 180 // Time to shutdown the device if no reaction or hangup
 #define SLEEP_RECALCULATION_PERIOD_SECONDS 30
-#define SETUP_MODE_TIMEOUT 20  // seconds to wait in setup mode for BLE connection before switching to fetch/refresh mode
+#define SETUP_MODE_TIMEOUT 20    // seconds to wait in setup mode for BLE connection before switching to fetch/refresh mode
 #define GALLERY_ADVANCE_DELAY 10 // seconds after one press until the next gallery picture, if no client connects
-#define SETUP_IDLE_TIMEOUT 600// seconds a connected BLE client may stay idle on battery power before the setup mode ends
-#define LED_DIM_VALUE 5        // brightness of led in percent (0-100)
+#define SETUP_IDLE_TIMEOUT 600   // seconds a connected BLE client may stay idle on battery power before the setup mode ends
+#define LED_DIM_VALUE 5          // brightness of led in percent (0-100)
 
 #define MAX_DOWNLOAD_SIZE 0x600000UL // largest picture file that is downloaded (6 MB), less if the flash is smaller
 #define WIFI_CONNECT_TIMEOUT 20      // seconds to wait for the WiFi connection
@@ -3702,12 +3702,15 @@ void test() {
    pinMode(INT_PIN, OUTPUT);
    digitalWrite(INT_PIN, LOW);
    Serial.println("[DEBUG] Test Function");
-   ledBlink(200, false);
-
+   // ledBlink(200, false);
    powerSupplyDisplay(true);
-   setImageFromFS("tmp_raw.bin");
+
+   displayNoiseTest();
    while (true) {
    }
+   powerSupplyDisplay(true);
+   setImageFromFS("tmp_raw.bin");
+
    // displayWipe(false);
 
    // displaySetText("Connect via Bluetooth", false, true);
