@@ -37,6 +37,9 @@ const OTADATA_ADDRESS = 0xe000; // selects the app slot the bootloader starts
 const OTADATA_SIZE = 0x2000;
 const SPIFFS_ADDRESS = 0x3b0000;
 const SPIFFS_SIZE = 0x40000; // 256 KB
+const USB_BAUD = 921600;
+// Some USB setups (e.g. macOS with its built-in CP210x driver) lose data at 921600; reads then retry at this speed.
+const USB_FALLBACK_BAUD = 115200;
 
 function compareSemver(vA, vB) {
   const clean = (v) =>
@@ -2957,7 +2960,7 @@ const BOOTLOADER_HELP = `Der Bootloader des E-Paper antwortet nicht. Starte den 
 const AUTO_BOOTLOADER_MS = 4000;
 
 /** Brings the device into the bootloader (see serialBoot.js) and connects to it. */
-async function openEspLoader(port) {
+async function openEspLoader(port, { baud = USB_BAUD } = {}) {
   await disconnectSerialMonitor();
   setStatus("Verbindung mit USB-Gerät wird hergestellt…", "busy");
   let mode = "default_reset"; // boards with auto reset
@@ -2981,7 +2984,7 @@ async function openEspLoader(port) {
   setStatus("Lade Bootloader…", "busy");
   // tracing off: it hex-dumps every packet to the console and into memory
   const transport = new Transport(port, false);
-  const esploader = new ESPLoader({ transport, baudrate: 921600, terminal: loaderTerminal });
+  const esploader = new ESPLoader({ transport, baudrate: baud, terminal: loaderTerminal });
   try {
     await esploader.main(mode);
   } catch (err) {
@@ -3377,11 +3380,25 @@ async function readSpiffsVerified(esploader) {
 async function backupSpiffsSerial(port) {
   let transport = null;
   try {
-    const loader = await openEspLoader(port);
-    transport = loader.transport;
-    const esploader = loader.esploader;
-
-    const spiffsData = await readSpiffsVerified(esploader);
+    let esploader = null;
+    let spiffsData = null;
+    for (const baud of [USB_BAUD, USB_FALLBACK_BAUD]) {
+      try {
+        const loader = await openEspLoader(port, { baud });
+        transport = loader.transport;
+        esploader = loader.esploader;
+        spiffsData = await readSpiffsVerified(esploader);
+        break;
+      } catch (readErr) {
+        await closeTransport(transport);
+        transport = null;
+        const portBusy = readErr?.name === "InvalidStateError" || readErr?.message?.includes("already open");
+        if (baud === USB_FALLBACK_BAUD || portBusy) throw readErr;
+        console.warn(`SPIFFS read at ${baud} baud failed, retrying at ${USB_FALLBACK_BAUD}:`, readErr);
+        setProgress(null);
+        setStatus(`Lesen bei ${baud} Baud fehlgeschlagen. Neuer Versuch mit ${USB_FALLBACK_BAUD} Baud…`, "busy");
+      }
+    }
 
     // Detect EPD number (e.g. epd7-3485188f1dc8) from SPIFFS partition data or chip MAC
     let epdNumber = "";
