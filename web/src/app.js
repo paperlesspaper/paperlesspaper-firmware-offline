@@ -5,6 +5,7 @@ import { Gallery } from "./gallery.js";
 import { openGalleryStore } from "./galleryStore.js";
 import { DISPLAYS, GALLERY_HEADER_SIZE, GALLERY_MAX_ITEMS, GALLERY_WINDOW_BITS, buildContainer, parseContainer, readContainerHeader, repackContainer, idOf, makeThumb, rawToPng } from "./galleryFormat.js";
 import { bootloaderAnswers, requestBootloader, readBootLog } from "./serialBoot.js";
+import { md5Hex } from "./md5.js";
 import { $, setStatus, onStatus, currentStatus, setProgress, onProgress, setLed, initNavigation, navigate, getCurrentView, initDialogs, openDialog, closeDialog, showMessage, initCollapsibles, setCollapsible, nextFrame, byteLength, setFieldError, formatDuration, downloadBlob } from "./ui.js";
 
 const EXPECTED_FW_VERSION = typeof __EXPECTED_FW_VERSION__ !== "undefined" ? __EXPECTED_FW_VERSION__ : "0.1.0";
@@ -3353,6 +3354,26 @@ spiffsInput.addEventListener("change", async (e) => {
   openUsbFlashDialog(buffer, file.name, (file.size / 1024).toFixed(1) + " KB", SPIFFS_ADDRESS, "SPIFFS (Zertifikat)");
 });
 
+/**
+ * Reads the SPIFFS partition and checks it against the MD5 the chip computes over the same range.
+ * esptool-js readFlash() does not verify the data itself.
+ */
+async function readSpiffsVerified(esploader) {
+  setStatus("Lese SPIFFS Zertifikat-Partition aus…", "busy");
+  const data = await esploader.readFlash(SPIFFS_ADDRESS, SPIFFS_SIZE, (packet, current, total) => {
+    const percent = Math.round((current / total) * 100);
+    setProgress(percent);
+    setStatus(`Lese SPIFFS Zertifikate: ${percent}% (${Math.round(current / 1024)} KB / ${Math.round(total / 1024)} KB)...`, "busy");
+  });
+  setStatus("Prüfe das Backup (MD5)…", "busy");
+  const expected = (await esploader.flashMd5sum(SPIFFS_ADDRESS, SPIFFS_SIZE)).toLowerCase();
+  const actual = md5Hex(data);
+  if (data.length !== SPIFFS_SIZE || actual !== expected) {
+    throw new Error(`Backup-Prüfung fehlgeschlagen: ${data.length} Bytes gelesen, MD5 ${actual} statt ${expected}.`);
+  }
+  return data;
+}
+
 async function backupSpiffsSerial(port) {
   let transport = null;
   try {
@@ -3360,12 +3381,7 @@ async function backupSpiffsSerial(port) {
     transport = loader.transport;
     const esploader = loader.esploader;
 
-    setStatus("Lese SPIFFS Zertifikat-Partition aus…", "busy");
-    const spiffsData = await esploader.readFlash(SPIFFS_ADDRESS, SPIFFS_SIZE, (packet, current, total) => {
-      const percent = Math.round((current / total) * 100);
-      setProgress(percent);
-      setStatus(`Lese SPIFFS Zertifikate: ${percent}% (${Math.round(current / 1024)} KB / ${Math.round(total / 1024)} KB)...`, "busy");
-    });
+    const spiffsData = await readSpiffsVerified(esploader);
 
     // Detect EPD number (e.g. epd7-3485188f1dc8) from SPIFFS partition data or chip MAC
     let epdNumber = "";
