@@ -5,6 +5,7 @@ import { Gallery } from "./gallery.js";
 import { openGalleryStore } from "./galleryStore.js";
 import { DISPLAYS, GALLERY_HEADER_SIZE, GALLERY_MAX_ITEMS, GALLERY_WINDOW_BITS, buildContainer, parseContainer, readContainerHeader, repackContainer, idOf, makeThumb, rawToPng } from "./galleryFormat.js";
 import { bootloaderAnswers, requestBootloader, readBootLog } from "./serialBoot.js";
+import { md5Hex } from "./md5.js";
 import { $, setStatus, onStatus, currentStatus, setProgress, onProgress, setLed, initNavigation, navigate, getCurrentView, initDialogs, openDialog, closeDialog, showMessage, initCollapsibles, setCollapsible, nextFrame, byteLength, setFieldError, formatDuration, downloadBlob } from "./ui.js";
 
 const EXPECTED_FW_VERSION = typeof __EXPECTED_FW_VERSION__ !== "undefined" ? __EXPECTED_FW_VERSION__ : "0.1.0";
@@ -36,6 +37,9 @@ const OTADATA_ADDRESS = 0xe000; // selects the app slot the bootloader starts
 const OTADATA_SIZE = 0x2000;
 const SPIFFS_ADDRESS = 0x3b0000;
 const SPIFFS_SIZE = 0x40000; // 256 KB
+const USB_BAUD = 921600;
+// Some USB setups (e.g. macOS with its built-in CP210x driver) lose data at 921600; reads then retry at this speed.
+const USB_FALLBACK_BAUD = 115200;
 
 function compareSemver(vA, vB) {
   const clean = (v) =>
@@ -2956,7 +2960,7 @@ const BOOTLOADER_HELP = `Der Bootloader des E-Paper antwortet nicht. Starte den 
 const AUTO_BOOTLOADER_MS = 4000;
 
 /** Brings the device into the bootloader (see serialBoot.js) and connects to it. */
-async function openEspLoader(port) {
+async function openEspLoader(port, { baud = USB_BAUD } = {}) {
   await disconnectSerialMonitor();
   setStatus("Verbindung mit USB-Gerät wird hergestellt…", "busy");
   let mode = "default_reset"; // boards with auto reset
@@ -2980,7 +2984,7 @@ async function openEspLoader(port) {
   setStatus("Lade Bootloader…", "busy");
   // tracing off: it hex-dumps every packet to the console and into memory
   const transport = new Transport(port, false);
-  const esploader = new ESPLoader({ transport, baudrate: 921600, terminal: loaderTerminal });
+  const esploader = new ESPLoader({ transport, baudrate: baud, terminal: loaderTerminal });
   try {
     await esploader.main(mode);
   } catch (err) {
@@ -3353,19 +3357,48 @@ spiffsInput.addEventListener("change", async (e) => {
   openUsbFlashDialog(buffer, file.name, (file.size / 1024).toFixed(1) + " KB", SPIFFS_ADDRESS, "SPIFFS (Zertifikat)");
 });
 
+/**
+ * Reads the SPIFFS partition and checks it against the MD5 the chip computes over the same range.
+ * esptool-js readFlash() does not verify the data itself.
+ */
+async function readSpiffsVerified(esploader) {
+  setStatus("Lese SPIFFS Zertifikat-Partition aus…", "busy");
+  const data = await esploader.readFlash(SPIFFS_ADDRESS, SPIFFS_SIZE, (packet, current, total) => {
+    const percent = Math.round((current / total) * 100);
+    setProgress(percent);
+    setStatus(`Lese SPIFFS Zertifikate: ${percent}% (${Math.round(current / 1024)} KB / ${Math.round(total / 1024)} KB)...`, "busy");
+  });
+  setStatus("Prüfe das Backup (MD5)…", "busy");
+  const expected = (await esploader.flashMd5sum(SPIFFS_ADDRESS, SPIFFS_SIZE)).toLowerCase();
+  const actual = md5Hex(data);
+  if (data.length !== SPIFFS_SIZE || actual !== expected) {
+    throw new Error(`Backup-Prüfung fehlgeschlagen: ${data.length} Bytes gelesen, MD5 ${actual} statt ${expected}.`);
+  }
+  return data;
+}
+
 async function backupSpiffsSerial(port) {
   let transport = null;
   try {
-    const loader = await openEspLoader(port);
-    transport = loader.transport;
-    const esploader = loader.esploader;
-
-    setStatus("Lese SPIFFS Zertifikat-Partition aus…", "busy");
-    const spiffsData = await esploader.readFlash(SPIFFS_ADDRESS, SPIFFS_SIZE, (packet, current, total) => {
-      const percent = Math.round((current / total) * 100);
-      setProgress(percent);
-      setStatus(`Lese SPIFFS Zertifikate: ${percent}% (${Math.round(current / 1024)} KB / ${Math.round(total / 1024)} KB)...`, "busy");
-    });
+    let esploader = null;
+    let spiffsData = null;
+    for (const baud of [USB_BAUD, USB_FALLBACK_BAUD]) {
+      try {
+        const loader = await openEspLoader(port, { baud });
+        transport = loader.transport;
+        esploader = loader.esploader;
+        spiffsData = await readSpiffsVerified(esploader);
+        break;
+      } catch (readErr) {
+        await closeTransport(transport);
+        transport = null;
+        const portBusy = readErr?.name === "InvalidStateError" || readErr?.message?.includes("already open");
+        if (baud === USB_FALLBACK_BAUD || portBusy) throw readErr;
+        console.warn(`SPIFFS read at ${baud} baud failed, retrying at ${USB_FALLBACK_BAUD}:`, readErr);
+        setProgress(null);
+        setStatus(`Lesen bei ${baud} Baud fehlgeschlagen. Neuer Versuch mit ${USB_FALLBACK_BAUD} Baud…`, "busy");
+      }
+    }
 
     // Detect EPD number (e.g. epd7-3485188f1dc8) from SPIFFS partition data or chip MAC
     let epdNumber = "";
