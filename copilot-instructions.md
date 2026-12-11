@@ -37,6 +37,10 @@ Das System besteht aus zwei Hauptkomponenten:
   - **Prettier Settings:** `printWidth: 2000`, `tabWidth: 4`, `singleQuote: true`, `htmlWhitespaceSensitivity: ignore`.
   - **HTML Besonderheit:** In der `index.html` stehen `<!doctype html>`, `<html>`, `<head>` und `<body>` **nichteingerückt (flush-left)** am Zeilenanfang. Modifiziere diese Struktur niemals, sie muss exakt so beibehalten werden, da Prettier dies sonst fälschlicherweise auto-einrücken würde. Es dürfen keine zusätzlichen Zeilenumbrüche zwischen Klassenattributen auftauchen.
   - **JavaScript:** Verwende einfache Anführungszeichen (`'`) für Strings (außer dort, wo HTML/Doppelzitate notwendig sind).
+- **Sprachen (Deutsch / Englisch):** Die Oberfläche folgt der Browsersprache (Deutsch bei deutscher Browsersprache, sonst Englisch); der DE/EN-Knopf im Header schaltet um (`i18n.js`). Jeder neue sichtbare Text braucht beide Sprachen, der deutsche Text bleibt an seiner Stelle:
+  - **HTML:** `data-en="…"` für reinen Text (Element ohne Kind-Elemente, sonst Text in ein `<span data-en>` packen), `data-en-html="…"` für Text mit Markup (keine `id`s darin), `data-en-aria-label`, `data-en-placeholder`, `data-en-title` für Attribute. Texte, die der Code setzt, bekommen kein `data-en`.
+  - **JavaScript:** `tr("Deutsch", "English")`, ausgewertet erst beim Anzeigen (keine übersetzten Konstanten auf Modulebene). Texte, die nach einem Sprachwechsel stehen bleiben, werden im `onLanguageChange`-Handler am Ende von `app.js` neu geschrieben.
+  - `webtest/test_i18n.py` prüft die `data-en`-Regeln; die Browser-Tests laufen mit deutscher Browsersprache (`locale` in `webtest/harness.py`).
 - **Image Processing:** Für Dithering/Bildverarbeitung wird `epdoptimize` genutzt. Liefere stets Code, der gut mit dem Canvas-Preview im UI harmoniert.
 
 ---
