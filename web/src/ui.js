@@ -1,6 +1,8 @@
 // Generic UI helpers: status toast and log, progress, navigation, dialogs, collapsibles.
 // No device logic in here – see app.js.
 
+import { tr, getLocale } from "./i18n.js";
+
 export const $ = (id) => document.getElementById(id);
 
 // ---------------------------------------------------------------------------
@@ -45,7 +47,7 @@ let lastLogKey = "";
 
 function appendLog(text, level) {
   if (!statusLogOutput) return;
-  const stamp = new Date().toLocaleTimeString("de-DE", { hour12: false });
+  const stamp = new Date().toLocaleTimeString(getLocale(), { hour12: false });
   const line = `[${stamp}] ${LOG_PREFIX[level] || " "} ${text}\n`;
   // Progress updates ("… 45%") overwrite their previous line instead of flooding the log.
   const key = text.replace(/\d+([.,]\d+)?/g, "#");
@@ -347,7 +349,7 @@ export function setFieldError(input, message) {
   }
 }
 
-/** "3600" -> "1 Std." – human readable form of a duration in seconds. */
+/** "3600" -> "1 Std." (English: "1 h") – human readable form of a duration in seconds. */
 export function formatDuration(totalSeconds) {
   const s = Math.floor(Number(totalSeconds));
   if (!Number.isFinite(s) || s <= 0) return "";
@@ -356,10 +358,10 @@ export function formatDuration(totalSeconds) {
   const hours = Math.floor((s % 86400) / 3600);
   const minutes = Math.floor((s % 3600) / 60);
   const seconds = s % 60;
-  if (days) parts.push(`${days} ${days === 1 ? "Tag" : "Tage"}`);
-  if (hours) parts.push(`${hours} Std.`);
-  if (minutes) parts.push(`${minutes} Min.`);
-  if (seconds && !days) parts.push(`${seconds} Sek.`);
+  if (days) parts.push(tr(`${days} ${days === 1 ? "Tag" : "Tage"}`, `${days} ${days === 1 ? "day" : "days"}`));
+  if (hours) parts.push(tr(`${hours} Std.`, `${hours} h`));
+  if (minutes) parts.push(tr(`${minutes} Min.`, `${minutes} min`));
+  if (seconds && !days) parts.push(tr(`${seconds} Sek.`, `${seconds} s`));
   return parts.join(" ");
 }
 
