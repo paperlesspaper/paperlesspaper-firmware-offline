@@ -2538,15 +2538,16 @@ window.addEventListener("appinstalled", () => {
 initNavigation();
 initDialogs();
 initCollapsibles();
-// Links to one section of the help open that section.
-document.querySelectorAll("[data-help-target]").forEach((link) => {
-  link.addEventListener("click", (e) => {
-    e.preventDefault();
-    const section = $(link.dataset.helpTarget).closest("[data-collapsible]");
-    navigate("hilfe");
-    setCollapsible(section, true);
-    section.scrollIntoView({ block: "start" });
-  });
+// Links to one section of the help open that section. Delegated: switching the language
+// replaces the markup around such a link (data-en-html).
+document.addEventListener("click", (e) => {
+  const link = e.target.closest?.("[data-help-target]");
+  if (!link) return;
+  e.preventDefault();
+  const section = $(link.dataset.helpTarget).closest("[data-collapsible]");
+  navigate("hilfe");
+  setCollapsible(section, true);
+  section.scrollIntoView({ block: "start" });
 });
 // With room for two columns the picture settings stand open next to the picture.
 if (window.matchMedia("(min-width: 900px)").matches) {
