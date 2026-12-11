@@ -55,6 +55,65 @@ def test_page_starts_clean(app_session):
     run(body())
 
 
+# --- language ---------------------------------------------------------------
+
+
+@pytest.mark.parametrize("locale, lang, connect", [
+    ("de-DE", "de", "Verbinden"),
+    ("de-AT", "de", "Verbinden"),
+    ("en-US", "en", "Connect"),
+    ("fr-FR", "en", "Connect"),
+])
+def test_language_follows_the_browser(app_session, locale, lang, connect):
+    """German for a German browser, English for every other language."""
+
+    async def body():
+        async with app_session(SimulatedDevice(), locale=locale) as (app, site):
+            assert await app.page.evaluate("document.documentElement.lang") == lang
+            assert await app.text("#btnConnect") == connect
+            assert ("Warte auf Verbindung" if lang == "de" else "Waiting for connection") in await app.status()
+            # the button offers the other language
+            assert await app.text("#btnLanguage") == ("EN" if lang == "de" else "DE")
+
+    run(body())
+
+
+def test_language_switch_is_remembered(app_session):
+    async def body():
+        device = SimulatedDevice()
+        async with app_session(device, locale="en-US") as (app, site):
+            await app.connect()
+            assert await app.text("#btnDisconnect") == "Disconnect"
+            assert await app.text("#imageSecTitle") == "Image"
+
+            await app.click("#btnLanguage")
+            assert await app.page.evaluate("document.documentElement.lang") == "de"
+            # static texts and texts the code wrote switch, the connection stays
+            assert await app.text("#imageSecTitle") == "Bild"
+            assert await app.text("#btnDisconnect") == "Trennen"
+            assert "Vom Gerät" in await app.text("#displayAutoBadge")
+            assert await app.is_connected()
+
+            # the help link inside replaced markup still opens its help section
+            # (clicked by script: the notice is hidden in a browser without Web Serial)
+            await app.view("firmware")
+            await app.page.evaluate("document.querySelector('#serialModeNotice [data-help-target]').click()")
+            await app.page.wait_for_function("() => !document.getElementById('viewHelp').hidden")
+
+            # the choice beats the language of the browser, also after a reload
+            await app.disconnect()
+            await app.page.reload()
+            await app.page.wait_for_selector("#status", state="attached")
+            assert await app.page.evaluate("document.documentElement.lang") == "de"
+            assert await app.text("#btnConnect") == "Verbinden"
+
+            await app.click("#btnLanguage")
+            assert await app.text("#btnConnect") == "Connect"
+            assert await app.text("#btnLanguage") == "DE"
+
+    run(body())
+
+
 def test_browser_without_bluetooth_still_edits_pictures(app_session):
     """Without Web Bluetooth the editor and the BMP download must keep working."""
 
