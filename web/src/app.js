@@ -1,3 +1,4 @@
+import "./i18n.js"; // first: translates the static page before anything else writes to it
 import { GeneratePicture } from "./GeneratePicture.js";
 import { DeviceBleInterface, validateEsp32FirmwareBinary } from "./DeviceBleInterface.js";
 import { ESPLoader, Transport } from "esptool-js";

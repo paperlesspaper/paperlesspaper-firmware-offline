@@ -297,6 +297,14 @@ summary:focus-visible {
   font-size: 10px;
 }
 
+/* Language switch (German / English): two letters, as compact as the version switch. */
+.lang-btn {
+  padding-left: 10px;
+  padding-right: 10px;
+  font-family: var(--font-mono);
+  letter-spacing: 0;
+}
+
 /* ---------- Navigation: bottom bar on phones, tabs in the app bar on wide screens ---------- */
 .app-nav {
   position: fixed;
