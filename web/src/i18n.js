@@ -1,19 +1,19 @@
-// Language of the web UI: German or English.
+// Language of the web UI: English or German.
 //
-// The German text stays where it is (markup and code), the English text stands right next to it:
-//   index.html   data-en="…"             replaces the text of an element without child elements
-//                data-en-html="…"        replaces the content of an element with markup inside
+// The English text is the source (markup and code), the German text stands right next to it:
+//   index.html   data-de="…"             replaces the text of an element without child elements
+//                data-de-html="…"        replaces the content of an element with markup inside
 //                                        (only for plain markup: ids and event listeners inside would be lost)
-//                data-en-<attribute>="…" for aria-label, placeholder, title and content
-//   JavaScript   tr("Deutsch", "English"), evaluated when the text is shown
+//                data-de-<attribute>="…" for aria-label, placeholder, title and content
+//   JavaScript   tr("English", "Deutsch"), evaluated when the text is shown
 //
 // The language follows the browser: German if its preferred language is German, English
 // otherwise. The language button in the header switches it; that choice is remembered.
 
 const STORAGE_KEY = "paperlesspaper-language";
-const LANGUAGES = ["de", "en"];
+const LANGUAGES = ["en", "de"];
 const ATTRIBUTES = ["aria-label", "placeholder", "title", "content"];
-const SELECTOR = ["[data-en]", "[data-en-html]", ...ATTRIBUTES.map((name) => `[data-en-${name}]`)].join(",");
+const SELECTOR = ["[data-de]", "[data-de-html]", ...ATTRIBUTES.map((name) => `[data-de-${name}]`)].join(",");
 
 /** German if the first language the browser asks for is German (de, de-DE, de-AT, de-CH, …), else English. */
 export function detectLanguage() {
@@ -46,33 +46,33 @@ export function getLanguage() {
 }
 
 /** The text in the current language. */
-export function tr(de, en) {
-  return language === "en" ? en : de;
+export function tr(en, de) {
+  return language === "de" ? de : en;
 }
 
 /** Locale for dates and times in the current language. */
 export function getLocale() {
-  return language === "en" ? "en-GB" : "de-DE";
+  return language === "de" ? "de-DE" : "en-GB";
 }
 
 /**
- * Shows the static text of one element in the current language. The German original is kept in
- * data-de attributes on first use, so copies of an element (cloneNode) can switch as well.
+ * Shows the static text of one element in the current language. The English original is kept in
+ * data-en attributes on first use, so copies of an element (cloneNode) can switch as well.
  */
 export function translateElement(el) {
-  const en = language === "en";
-  if (el.hasAttribute("data-en")) {
-    if (!el.hasAttribute("data-de")) el.setAttribute("data-de", el.textContent.replace(/\s+/g, " ").trim());
-    el.textContent = el.getAttribute(en ? "data-en" : "data-de");
+  const de = language === "de";
+  if (el.hasAttribute("data-de")) {
+    if (!el.hasAttribute("data-en")) el.setAttribute("data-en", el.textContent.replace(/\s+/g, " ").trim());
+    el.textContent = el.getAttribute(de ? "data-de" : "data-en");
   }
-  if (el.hasAttribute("data-en-html")) {
-    if (!el.hasAttribute("data-de-html")) el.setAttribute("data-de-html", el.innerHTML);
-    el.innerHTML = el.getAttribute(en ? "data-en-html" : "data-de-html");
+  if (el.hasAttribute("data-de-html")) {
+    if (!el.hasAttribute("data-en-html")) el.setAttribute("data-en-html", el.innerHTML);
+    el.innerHTML = el.getAttribute(de ? "data-de-html" : "data-en-html");
   }
   for (const name of ATTRIBUTES) {
-    if (!el.hasAttribute(`data-en-${name}`)) continue;
-    if (!el.hasAttribute(`data-de-${name}`)) el.setAttribute(`data-de-${name}`, el.getAttribute(name) ?? "");
-    el.setAttribute(name, el.getAttribute(en ? `data-en-${name}` : `data-de-${name}`));
+    if (!el.hasAttribute(`data-de-${name}`)) continue;
+    if (!el.hasAttribute(`data-en-${name}`)) el.setAttribute(`data-en-${name}`, el.getAttribute(name) ?? "");
+    el.setAttribute(name, el.getAttribute(de ? `data-de-${name}` : `data-en-${name}`));
   }
 }
 
@@ -105,6 +105,6 @@ export function setLanguage(lang) {
   listeners.forEach((fn) => fn(language));
 }
 
-// The markup is German. Translated right away, before the rest of the page sets its own texts.
+// The markup is English. Translated right away, before the rest of the page sets its own texts.
 translatePage();
 document.getElementById("btnLanguage")?.addEventListener("click", () => setLanguage(language === "en" ? "de" : "en"));

@@ -297,7 +297,7 @@ summary:focus-visible {
   font-size: 10px;
 }
 
-/* Language switch (German / English): two letters, as compact as the version switch. */
+/* Language switch (English / German): two letters, as compact as the version switch. */
 .lang-btn {
   padding-left: 10px;
   padding-right: 10px;

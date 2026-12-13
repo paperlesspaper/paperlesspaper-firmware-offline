@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
 
 <head>
     <meta charset="UTF-8" />
@@ -7,8 +7,8 @@
     <meta name="theme-color" content="#ffffff" />
     <meta name="apple-mobile-web-app-title" content="Paperlesspaper" />
     <meta name="color-scheme" content="light" />
-    <meta name="description" content="Paperlesspaper Offline: E-Paper per Bluetooth einrichten, Bilder aufbereiten und senden, Firmware flashen." data-en-content="Paperlesspaper Offline: set up the e-paper via Bluetooth, prepare and send images, flash firmware." />
-    <title>E-Paper Konfiguration</title>
+    <meta name="description" content="Paperlesspaper Offline: set up the e-paper via Bluetooth, prepare and send images, flash firmware." data-de-content="Paperlesspaper Offline: E-Paper per Bluetooth einrichten, Bilder aufbereiten und senden, Firmware flashen." />
+    <title>E-Paper Setup</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M0 0h32v32H0z'/%3E%3Cpath d='M9 7h10v10h-6v8H9z' fill='%23fff'/%3E%3Cpath d='M13 11h2v2h-2z'/%3E%3C/svg%3E" />
     <link rel="stylesheet" href="./styles.css" />
 </head>
@@ -39,27 +39,27 @@
         </symbol>
     </svg>
 
-    <a class="skip-link" href="#main" data-en="Skip to content">Zum Inhalt springen</a>
+    <a class="skip-link" href="#main" data-de="Zum Inhalt springen">Skip to content</a>
 
     <header class="app-bar">
         <!-- Only shown in the dev (preview) build -->
         <div class="env-banner" id="channelBanner" hidden>
-            <span class="env-banner-text" data-en-html="🧪 Preview (dev)<span class='env-banner-more'> · still being tested</span>">🧪 Vorschau (dev)<span class="env-banner-more"> · wird noch getestet</span></span>
-            <button type="button" class="env-banner-btn" id="btnChannelBannerSwitch" hidden data-en="Stable version">Stabile Version</button>
+            <span class="env-banner-text" data-de-html="🧪 Vorschau (dev)<span class='env-banner-more'> · wird noch getestet</span>">🧪 Preview (dev)<span class="env-banner-more"> · still being tested</span></span>
+            <button type="button" class="env-banner-btn" id="btnChannelBannerSwitch" hidden data-de="Stabile Version">Stable version</button>
         </div>
         <div class="app-bar-inner">
             <div class="brand">
                 <h1 class="brand-title">Paperlesspaper</h1>
             </div>
 
-            <nav class="app-nav" aria-label="Hauptnavigation" data-en-aria-label="Main navigation">
+            <nav class="app-nav" aria-label="Main navigation" data-de-aria-label="Hauptnavigation">
                 <button type="button" class="nav-btn" id="tabEditor" data-view-target="bild">
                     <svg class="icon" aria-hidden="true"><use href="#i-image" /></svg>
-                    <span data-en="Image">Bild</span>
+                    <span data-de="Bild">Image</span>
                 </button>
                 <button type="button" class="nav-btn" id="tabConnect" data-view-target="geraet">
                     <svg class="icon" aria-hidden="true"><use href="#i-device" /></svg>
-                    <span data-en="Device">Gerät</span>
+                    <span data-de="Gerät">Device</span>
                 </button>
                 <button type="button" class="nav-btn" id="tabOta" data-view-target="firmware">
                     <svg class="icon" aria-hidden="true"><use href="#i-chip" /></svg>
@@ -67,20 +67,20 @@
                 </button>
                 <button type="button" class="nav-btn" id="tabHelp" data-view-target="hilfe">
                     <svg class="icon" aria-hidden="true"><use href="#i-help" /></svg>
-                    <span data-en="Help">Hilfe</span>
+                    <span data-de="Hilfe">Help</span>
                 </button>
             </nav>
 
             <div class="conn">
                 <!-- Language switch (German / English): names the language it switches to, see i18n.js -->
-                <button type="button" class="btn-neu btn-util lang-btn" id="btnLanguage">EN</button>
+                <button type="button" class="btn-neu btn-util lang-btn" id="btnLanguage" lang="de">DE</button>
                 <!-- Version switch (stable / preview): only shown when both versions are deployed -->
                 <button type="button" class="btn-neu btn-util btn-neu-primary version-btn" id="btnVersion" aria-haspopup="dialog" hidden>
                     <span id="versionLabel">Main</span>
                     <span class="version-caret" aria-hidden="true">▾</span>
                 </button>
-                <button type="button" id="btnConnect" class="btn-neu btn-util btn-neu-signal" data-en="Connect">Verbinden</button>
-                <button type="button" id="btnDisconnect" class="btn-neu btn-util btn-neu-danger-text" hidden>Trennen</button>
+                <button type="button" id="btnConnect" class="btn-neu btn-util btn-neu-signal" data-de="Verbinden">Connect</button>
+                <button type="button" id="btnDisconnect" class="btn-neu btn-util btn-neu-danger-text" hidden>Disconnect</button>
             </div>
         </div>
     </header>
@@ -89,16 +89,16 @@
     <div id="systemStatusBar" class="device-strip" hidden>
         <div class="device-strip-inner">
             <span class="chip" id="chipDevice">
-                <span class="chip-key" data-en="Device">Gerät</span>
+                <span class="chip-key" data-de="Gerät">Device</span>
                 <span id="systemDeviceName">--</span>
             </span>
             <span class="chip" id="chipBattery">
-                <span class="chip-key" data-en="Battery">Batterie</span>
+                <span class="chip-key" data-de="Batterie">Battery</span>
                 <span id="systemVoltage">-- V</span>
             </span>
             <span class="chip" id="chipUsb">
                 <span class="chip-key">USB</span>
-                <span id="systemChargerStatus" data-short="…">Prüfe…</span>
+                <span id="systemChargerStatus" data-short="…">Checking…</span>
             </span>
             <span class="chip" id="chipFw">
                 <span class="chip-key">Firmware</span>
@@ -114,9 +114,9 @@
     <div class="toast" id="toast" data-level="idle" hidden>
         <div class="toast-body">
             <span class="status-led state-0" id="statusLed" aria-hidden="true"></span>
-            <p class="toast-text" id="status">Warte auf Verbindung…</p>
+            <p class="toast-text" id="status">Waiting for connection…</p>
             <span class="toast-percent" id="toastPercent" hidden>0%</span>
-            <button type="button" class="toast-close" id="btnToastClose" aria-label="Meldung schließen" data-en-aria-label="Close message">✕</button>
+            <button type="button" class="toast-close" id="btnToastClose" aria-label="Close message" data-de-aria-label="Meldung schließen">✕</button>
         </div>
         <div class="toast-progress" id="toastProgress" hidden>
             <div class="toast-progress-fill" id="toastProgressFill"></div>
@@ -127,30 +127,30 @@
         <!-- Offer to install the page as an app. Shown on phones and tablets when the browser allows it. -->
         <div id="installBanner" class="banner banner-info" hidden>
             <div class="banner-body">
-                <p class="banner-title" data-en="📲 Install as an app">📲 Als App installieren</p>
-                <p class="banner-text" data-en="Puts Paperlesspaper on your home screen. The image editor and Bluetooth then also work without internet.">Legt Paperlesspaper auf dem Startbildschirm ab. Bild-Editor und Bluetooth funktionieren dann auch ohne Internet.</p>
+                <p class="banner-title" data-de="📲 Als App installieren">📲 Install as an app</p>
+                <p class="banner-text" data-de="Legt Paperlesspaper auf dem Startbildschirm ab. Bild-Editor und Bluetooth funktionieren dann auch ohne Internet.">Puts Paperlesspaper on your home screen. The image editor and Bluetooth then also work without internet.</p>
             </div>
             <div class="banner-actions">
-                <button type="button" id="btnInstallApp" class="btn-neu btn-util btn-neu-signal" data-en="Install">Installieren</button>
-                <button type="button" id="btnInstallLater" class="btn-neu btn-util" data-en="Later">Später</button>
+                <button type="button" id="btnInstallApp" class="btn-neu btn-util btn-neu-signal" data-de="Installieren">Install</button>
+                <button type="button" id="btnInstallLater" class="btn-neu btn-util" data-de="Später">Later</button>
             </div>
         </div>
 
         <!-- Browser cannot talk to the device -->
         <div id="bluetoothUnsupported" class="banner banner-err" role="alert" hidden>
             <div class="banner-body">
-                <p class="banner-title" data-en="⚠️ Bluetooth not available">⚠️ Bluetooth nicht verfügbar</p>
-                <p class="banner-text" id="bluetoothUnsupportedText" data-en="This browser does not support Web Bluetooth. Use Chrome, Edge or Opera on Android, Windows, macOS or Linux. The image editor and the BMP download also work without a connection.">Dieser Browser unterstützt kein Web Bluetooth. Nutze Chrome, Edge oder Opera auf Android, Windows, macOS oder Linux. Bild-Editor und BMP-Download funktionieren auch ohne Verbindung.</p>
+                <p class="banner-title" data-de="⚠️ Bluetooth nicht verfügbar">⚠️ Bluetooth not available</p>
+                <p class="banner-text" id="bluetoothUnsupportedText" data-de="Dieser Browser unterstützt kein Web Bluetooth. Nutze Chrome, Edge oder Opera auf Android, Windows, macOS oder Linux. Bild-Editor und BMP-Download funktionieren auch ohne Verbindung.">This browser does not support Web Bluetooth. Use Chrome, Edge or Opera on Android, Windows, macOS or Linux. The image editor and the BMP download also work without a connection.</p>
             </div>
         </div>
 
         <!-- Connected device runs outdated firmware -->
         <div id="firmwareVersionWarning" class="banner banner-warn" hidden>
             <div class="banner-body">
-                <p class="banner-title" id="firmwareVersionWarningTitle">⚠️ Veraltete Firmware erkannt</p>
-                <p class="banner-text" id="firmwareVersionWarningText">Auf dem Gerät ist nicht die aktuelle Firmware-Version installiert.</p>
+                <p class="banner-title" id="firmwareVersionWarningTitle">⚠️ Outdated firmware detected</p>
+                <p class="banner-text" id="firmwareVersionWarningText">The device does not run the current firmware version.</p>
             </div>
-            <button type="button" id="btnJumpToOta" class="btn-neu btn-util btn-neu-signal" data-en="Go to update">Zum Update</button>
+            <button type="button" id="btnJumpToOta" class="btn-neu btn-util btn-neu-signal" data-de="Zum Update">Go to update</button>
         </div>
 
         <!-- ============================== VIEW: BILD ============================== -->
@@ -158,74 +158,73 @@
             <div class="editor-grid">
                 <div class="neu-card editor-preview" data-tone="info">
                     <div class="card-head">
-                        <h2 id="imageSecTitle" data-en="Image">Bild</h2>
+                        <h2 id="imageSecTitle" data-de="Bild">Image</h2>
                         <div class="badges">
                             <span class="badge" id="displayBadge">7.3" · 800×480</span>
-                            <span class="badge badge-ok" id="displayAutoBadge" hidden data-en="✓ From device">✓ Vom Gerät</span>
+                            <span class="badge badge-ok" id="displayAutoBadge" hidden data-de="✓ Vom Gerät">✓ From device</span>
                         </div>
                     </div>
 
                     <div class="preview-frame" id="previewContainer">
                         <button type="button" class="preview-empty" id="previewEmpty">
                             <svg class="icon" aria-hidden="true"><use href="#i-image" /></svg>
-                            <span class="preview-empty-title" data-en="No image loaded">Kein Bild geladen</span>
-                            <span class="preview-empty-sub" data-en="Tap to choose an image – or drop a file here">Tippen, um ein Bild auszuwählen – oder Datei hierher ziehen</span>
+                            <span class="preview-empty-title" data-de="Kein Bild geladen">No image loaded</span>
+                            <span class="preview-empty-sub" data-de="Tippen, um ein Bild auszuwählen – oder Datei hierher ziehen">Tap to choose an image – or drop a file here</span>
                         </button>
                         <!-- With the calibrated profile: hover (mouse) or tap (touch) shows the raw colours -->
                         <div class="preview-stage" id="previewStage" hidden>
-                            <canvas id="previewCanvas" role="img" aria-label="Vorschau des aufbereiteten Bildes" data-en-aria-label="Preview of the processed image"></canvas>
+                            <canvas id="previewCanvas" role="img" aria-label="Preview of the processed image" data-de-aria-label="Vorschau des aufbereiteten Bildes"></canvas>
                             <canvas id="previewHoverCanvas" aria-hidden="true"></canvas>
                         </div>
-                        <span class="preview-chip preview-flag" id="previewRawFlag" hidden data-en="Raw data">Rohdaten</span>
-                        <div class="preview-chip preview-busy" aria-hidden="true" data-en-html="<span class='spinner spinner-sm'></span> Calculating">
-                            <span class="spinner spinner-sm"></span>
-                            Berechne
+                        <span class="preview-chip preview-flag" id="previewRawFlag" hidden data-de="Rohdaten">Raw data</span>
+                        <div class="preview-chip preview-busy" aria-hidden="true" data-de-html="<span class='spinner spinner-sm'></span> Berechne">
+                            <span class="spinner spinner-sm"></span> Calculating
                         </div>
-                        <button type="button" id="btnRotate" class="preview-action" aria-label="Bild um 90° drehen" data-en-aria-label="Rotate image by 90°" title="Bild um 90° drehen" data-en-title="Rotate image by 90°" hidden>↻</button>
+                        <button type="button" id="btnRotate" class="preview-action" aria-label="Rotate image by 90°" data-de-aria-label="Bild um 90° drehen" title="Rotate image by 90°" data-de-title="Bild um 90° drehen" hidden>↻</button>
                     </div>
 
                     <input type="file" id="fileInput" accept="image/*" class="visually-hidden" tabindex="-1" aria-hidden="true" />
                     <!-- Main action, centred below the picture -->
                     <div class="btn-row editor-send">
                         <button type="button" id="btnUploadImage" class="btn-neu btn-neu-signal btn-stacked" disabled>
-                            <span data-en="Send image">Bild senden</span>
-                            <span class="btn-hint" id="uploadHint">kein Bild</span>
+                            <span data-de="Bild senden">Send image</span>
+                            <span class="btn-hint" id="uploadHint">no image</span>
                         </button>
                     </div>
                     <!-- Below it: BMP download on the left, picking a picture on the right -->
                     <div class="btn-row btn-row-pair">
-                        <button type="button" id="btnDownloadBin" class="btn-neu btn-neu-info" disabled data-en="BMP download">BMP-Download</button>
-                        <button type="button" id="btnPickImage" class="btn-neu btn-neu-primary">Bild wählen</button>
+                        <button type="button" id="btnDownloadBin" class="btn-neu btn-neu-info" disabled data-de="BMP-Download">BMP download</button>
+                        <button type="button" id="btnPickImage" class="btn-neu btn-neu-primary">Choose image</button>
                     </div>
                 </div>
 
                 <div class="stack">
                     <div class="collapsible" id="imageSettingsDetails" data-collapsible data-tone="warn">
                         <button type="button" class="collapsible-head" aria-expanded="false" aria-controls="imageSettingsBody">
-                            <span data-en="Image settings">Bild-Einstellungen</span>
+                            <span data-de="Bild-Einstellungen">Image settings</span>
                             <span class="collapsible-icon" aria-hidden="true">▲</span>
                         </button>
                         <div class="collapsible-body" id="imageSettingsBody">
                             <div class="collapsible-inner">
                                 <div class="collapsible-content" id="expertControls">
                                     <div class="range-row">
-                                        <label for="processingBrightness" data-en="Brightness">Helligkeit</label>
+                                        <label for="processingBrightness" data-de="Helligkeit">Brightness</label>
                                         <input type="range" id="processingBrightness" min="-100" max="100" value="0" />
                                         <output for="processingBrightness" id="processingBrightnessOut">0</output>
                                     </div>
                                     <div class="range-row">
-                                        <label for="processingContrast" data-en="Contrast">Kontrast</label>
+                                        <label for="processingContrast" data-de="Kontrast">Contrast</label>
                                         <input type="range" id="processingContrast" min="-100" max="100" value="0" />
                                         <output for="processingContrast" id="processingContrastOut">0</output>
                                     </div>
                                     <div class="range-row">
-                                        <label for="processingSaturation" data-en="Saturation">Sättigung</label>
+                                        <label for="processingSaturation" data-de="Sättigung">Saturation</label>
                                         <input type="range" id="processingSaturation" min="-100" max="100" value="0" />
                                         <output for="processingSaturation" id="processingSaturationOut">0</output>
                                     </div>
 
-                                    <button type="button" id="btnAutoDither" class="btn-neu btn-neu-attention btn-sys" disabled data-en="Auto-optimize">Auto-Optimieren</button>
-                                    <button type="button" id="btnResetProcessing" class="btn-neu btn-util btn-neu-danger-text" data-en="Reset adjustments">Anpassungen zurücksetzen</button>
+                                    <button type="button" id="btnAutoDither" class="btn-neu btn-neu-attention btn-sys" disabled data-de="Auto-Optimieren">Auto-optimize</button>
+                                    <button type="button" id="btnResetProcessing" class="btn-neu btn-util btn-neu-danger-text" data-de="Anpassungen zurücksetzen">Reset adjustments</button>
 
                                     <hr class="divider" />
 
@@ -240,18 +239,18 @@
                                     <div class="field">
                                         <label class="form-label" for="paletteSelect">Palette</label>
                                         <select id="paletteSelect" class="neu-select">
-                                            <option value="spectra6Original" data-en="Spectra 6 original colors (vivid)">Spectra 6 Originalfarben (knallig)</option>
+                                            <option value="spectra6Original" data-de="Spectra 6 Originalfarben (knallig)">Spectra 6 original colors (vivid)</option>
                                             <option value="spectra6Custom">Spectra 6 Custom</option>
-                                            <option value="new" selected data-en="Spectra 6 profile (calibrated)">Spectra 6 Profil (kalibriert)</option>
+                                            <option value="new" selected data-de="Spectra 6 Profil (kalibriert)">Spectra 6 profile (calibrated)</option>
                                         </select>
                                     </div>
 
-                                    <div id="paletteEditor" class="palette-editor" role="group" aria-label="Palettenfarben anpassen" data-en-aria-label="Adjust palette colors">
+                                    <div id="paletteEditor" class="palette-editor" role="group" aria-label="Adjust palette colors" data-de-aria-label="Palettenfarben anpassen">
                                         <!-- Palette colors are injected here -->
                                     </div>
 
                                     <div class="field">
-                                        <label class="form-label" for="errorDiffusionMatrix" data-en="Dithering algorithm">Dithering-Algorithmus</label>
+                                        <label class="form-label" for="errorDiffusionMatrix" data-de="Dithering-Algorithmus">Dithering algorithm</label>
                                         <select id="errorDiffusionMatrix" class="neu-select">
                                             <option value="floydSteinberg" selected>Floyd-Steinberg</option>
                                             <option value="atkinson">Atkinson</option>
@@ -264,7 +263,7 @@
                                         <input type="checkbox" id="serpentine" checked />
                                         <span class="check-text">
                                             <span class="check-title">Serpentine Dithering</span>
-                                            <span class="check-desc" data-en="Alternates the direction on every row – avoids visible patterns.">Wechselt die Richtung pro Zeile – vermeidet sichtbare Muster.</span>
+                                            <span class="check-desc" data-de="Wechselt die Richtung pro Zeile – vermeidet sichtbare Muster.">Alternates the direction on every row – avoids visible patterns.</span>
                                         </span>
                                     </label>
                                 </div>
@@ -276,36 +275,32 @@
         </section>
 
         <!-- ============================== VIEW: GERÄT ============================== -->
-        <section id="viewConnect" class="view" aria-label="Geräte-Einstellungen" data-en-aria-label="Device settings" hidden>
+        <section id="viewConnect" class="view" aria-label="Device settings" data-de-aria-label="Geräte-Einstellungen" hidden>
             <div id="notConnectedState" class="neu-card empty-state view-narrow" data-tone="warn">
                 <div class="card-head">
-                    <h2 data-en="No device connected">Kein Gerät verbunden</h2>
+                    <h2 data-de="Kein Gerät verbunden">No device connected</h2>
                 </div>
-                <p class="card-desc" data-en="Wi-Fi, image download and device options are stored directly on the e-paper. Connect it via Bluetooth:">WLAN, Bild-Abruf und Geräte-Optionen werden direkt auf dem E-Paper gespeichert. Verbinde es dazu per Bluetooth:</p>
+                <p class="card-desc" data-de="WLAN, Bild-Abruf und Geräte-Optionen werden direkt auf dem E-Paper gespeichert. Verbinde es dazu per Bluetooth:">Wi-Fi, image download and device options are stored directly on the e-paper. Connect it via Bluetooth:</p>
                 <ol class="step-list">
                     <li class="step-item">
                         <span class="step-num">1</span>
                         <div>
-                            <strong data-en="Press the reset button">Reset-Taste drücken</strong>
-                            <span class="step-desc" data-en="The big button on the back. Bluetooth is then active for 30 seconds.">Großer Knopf auf der Rückseite. Bluetooth ist danach 30 Sekunden aktiv.</span>
+                            <strong data-de="Reset-Taste drücken">Press the reset button</strong>
+                            <span class="step-desc" data-de="Großer Knopf auf der Rückseite. Bluetooth ist danach 30 Sekunden aktiv.">The big button on the back. Bluetooth is then active for 30 seconds.</span>
                         </div>
                     </li>
                     <li class="step-item">
                         <span class="step-num">2</span>
                         <div>
-                            <strong data-en="Connect and choose the device">Verbinden und Gerät wählen</strong>
-                            <span class="step-desc" data-en-html="Your display appears in the list as <code>epd7-…</code> or <code>epd13-…</code>.">
-                                In der Liste erscheint dein Display als
-                                <code>epd7-…</code>
-                                oder
-                                <code>epd13-…</code>
-                                .
+                            <strong data-de="Verbinden und Gerät wählen">Connect and choose the device</strong>
+                            <span class="step-desc" data-de-html="In der Liste erscheint dein Display als <code>epd7-…</code> oder <code>epd13-…</code> .">
+                                Your display appears in the list as <code>epd7-…</code> or <code>epd13-…</code>.
                             </span>
                         </div>
                     </li>
                 </ol>
                 <div class="btn-row">
-                    <button type="button" class="btn-neu btn-neu-signal btn-hero" data-action="connect">Mit E-Paper verbinden</button>
+                    <button type="button" class="btn-neu btn-neu-signal btn-hero" data-action="connect">Connect to e-paper</button>
                 </div>
             </div>
 
@@ -313,22 +308,22 @@
                 <!-- WLAN -->
                 <div class="neu-card" data-tone="info">
                     <div class="card-head">
-                        <h2 data-en="Wi-Fi">WLAN</h2>
-                        <span id="syncBadgeWifi" class="badge badge-ok" hidden data-en="✓ Loaded from device">✓ Vom Gerät geladen</span>
+                        <h2 data-de="WLAN">Wi-Fi</h2>
+                        <span id="syncBadgeWifi" class="badge badge-ok" hidden data-de="✓ Vom Gerät geladen">✓ Loaded from device</span>
                     </div>
 
                     <div id="wifiConnectedInfo" class="stack" hidden>
                         <div class="kv-list">
                             <div class="kv-row">
-                                <span class="kv-key" data-en="Network">Netzwerk</span>
-                                <span class="kv-val" id="infoSsid">Netzwerk</span>
+                                <span class="kv-key" data-de="Netzwerk">Network</span>
+                                <span class="kv-val" id="infoSsid">Network</span>
                             </div>
                             <div class="kv-row">
                                 <span class="kv-key">Status</span>
-                                <span class="kv-val" data-en="✓ Connected">✓ Verbunden</span>
+                                <span class="kv-val" data-de="✓ Verbunden">✓ Connected</span>
                             </div>
                             <div class="kv-row">
-                                <span class="kv-key" data-en="IP address">IP-Adresse</span>
+                                <span class="kv-key" data-de="IP-Adresse">IP address</span>
                                 <span class="kv-val" id="infoIp">…</span>
                             </div>
                             <div class="kv-row">
@@ -341,30 +336,30 @@
                             </div>
                         </div>
                         <div class="btn-row">
-                            <button type="button" id="btnEditWifi" class="btn-neu btn-sys" data-en="Change Wi-Fi">WLAN ändern</button>
+                            <button type="button" id="btnEditWifi" class="btn-neu btn-sys" data-de="WLAN ändern">Change Wi-Fi</button>
                         </div>
                     </div>
 
                     <form id="wifiInputMask" class="form" novalidate>
                         <div class="field">
-                            <label class="form-label" for="wifiSsid" data-en="Wi-Fi name (SSID)">WLAN-Name (SSID)</label>
+                            <label class="form-label" for="wifiSsid" data-de="WLAN-Name (SSID)">Wi-Fi name (SSID)</label>
                             <div class="input-group">
-                                <input type="text" id="wifiSsid" class="neu-input" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="32" placeholder="Name eingeben oder scannen" data-en-placeholder="Enter a name or scan" aria-describedby="wifiSsidError" />
+                                <input type="text" id="wifiSsid" class="neu-input" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="32" placeholder="Enter a name or scan" data-de-placeholder="Name eingeben oder scannen" aria-describedby="wifiSsidError" />
                                 <button type="button" id="btnScanWifi" class="btn-neu btn-small btn-neu-info">Scan</button>
                             </div>
                             <p class="field-error" id="wifiSsidError" role="alert" hidden></p>
                         </div>
 
                         <div id="wifiListBox" class="field" hidden>
-                            <span class="form-label" id="wifiListLabel" data-en="Networks found">Gefundene Netzwerke</span>
+                            <span class="form-label" id="wifiListLabel" data-de="Gefundene Netzwerke">Networks found</span>
                             <div id="wifiList" class="wifi-list" role="group" aria-labelledby="wifiListLabel"></div>
                         </div>
 
                         <div class="field">
-                            <label class="form-label" for="wifiPass" data-en="Password">Passwort</label>
+                            <label class="form-label" for="wifiPass" data-de="Passwort">Password</label>
                             <div class="input-affix">
-                                <input type="password" id="wifiPass" class="neu-input" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="64" placeholder="WLAN-Passwort" data-en-placeholder="Wi-Fi password" aria-describedby="wifiPassError" />
-                                <button type="button" class="icon-btn" data-reveal="wifiPass" aria-label="Passwort anzeigen" data-en-aria-label="Show password" aria-pressed="false">
+                                <input type="password" id="wifiPass" class="neu-input" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="64" placeholder="Wi-Fi password" data-de-placeholder="WLAN-Passwort" aria-describedby="wifiPassError" />
+                                <button type="button" class="icon-btn" data-reveal="wifiPass" aria-label="Show password" data-de-aria-label="Passwort anzeigen" aria-pressed="false">
                                     <svg class="icon" aria-hidden="true"><use href="#i-eye" /></svg>
                                 </button>
                             </div>
@@ -372,7 +367,7 @@
                         </div>
 
                         <div class="btn-row">
-                            <button type="submit" id="btnSaveWifi" class="btn-neu btn-neu-ready btn-sys" data-en="Save Wi-Fi">WLAN speichern</button>
+                            <button type="submit" id="btnSaveWifi" class="btn-neu btn-neu-ready btn-sys" data-de="WLAN speichern">Save Wi-Fi</button>
                         </div>
                     </form>
                 </div>
@@ -381,69 +376,66 @@
                     <!-- Bild-Abruf -->
                     <div class="neu-card" data-tone="ok">
                         <div class="card-head">
-                            <h2 data-en="Image download">Bild-Abruf</h2>
-                            <span id="syncBadgeSettings" class="badge badge-ok" hidden data-en="✓ Loaded from device">✓ Vom Gerät geladen</span>
+                            <h2 data-de="Bild-Abruf">Image download</h2>
+                            <span id="syncBadgeSettings" class="badge badge-ok" hidden data-de="✓ Vom Gerät geladen">✓ Loaded from device</span>
                         </div>
-                        <p class="card-desc" data-en="The e-paper downloads an image from your server on its own, at a fixed interval.">Das E-Paper lädt in festen Abständen selbstständig ein Bild von deinem Server.</p>
+                        <p class="card-desc" data-de="Das E-Paper lädt in festen Abständen selbstständig ein Bild von deinem Server.">The e-paper downloads an image from your server on its own, at a fixed interval.</p>
 
                         <form id="settingsForm" class="form" novalidate>
                             <div class="field">
-                                <label class="form-label" for="settingUrl" data-en="Download URL">Download-URL</label>
+                                <label class="form-label" for="settingUrl" data-de="Download-URL">Download URL</label>
                                 <div class="input-group">
-                                    <input type="url" id="settingUrl" class="neu-input" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="http://mein-server.de/bild.bmp" data-en-placeholder="http://my-server.com/image.bmp" aria-describedby="settingUrlError urlValidationStatus" />
-                                    <button type="button" id="btnCheckImageUrl" class="btn-neu btn-small btn-neu-info" data-en="Check">Prüfen</button>
+                                    <input type="url" id="settingUrl" class="neu-input" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="http://my-server.com/image.bmp" data-de-placeholder="http://mein-server.de/bild.bmp" aria-describedby="settingUrlError urlValidationStatus" />
+                                    <button type="button" id="btnCheckImageUrl" class="btn-neu btn-small btn-neu-info" data-de="Prüfen">Check</button>
                                 </div>
                                 <p class="field-error" id="settingUrlError" role="alert" hidden></p>
                                 <p class="field-note" id="urlValidationStatus" role="status" hidden></p>
                             </div>
 
                             <div class="field">
-                                <label class="form-label" for="settingTimeout" data-en="Update interval (seconds)">Aktualisierungs-Intervall (Sekunden)</label>
+                                <label class="form-label" for="settingTimeout" data-de="Aktualisierungs-Intervall (Sekunden)">Update interval (seconds)</label>
                                 <input type="number" id="settingTimeout" class="neu-input" inputmode="numeric" min="60" max="2592000" step="1" placeholder="3600" aria-describedby="settingTimeoutError settingTimeoutHint" />
-                                <p class="field-hint" id="settingTimeoutHint">60 Sekunden bis 30 Tage.</p>
+                                <p class="field-hint" id="settingTimeoutHint">60 seconds to 30 days.</p>
                                 <p class="field-error" id="settingTimeoutError" role="alert" hidden></p>
                             </div>
 
                             <div class="field">
-                                <label class="form-label" for="settingSettingsUrl" data-en-html="Settings JSON URL <span class='optional'>optional</span>">
-                                    Settings-JSON-URL
-                                    <span class="optional">optional</span>
+                                <label class="form-label" for="settingSettingsUrl" data-de-html="Settings-JSON-URL <span class='optional'>optional</span>">
+                                    Settings JSON URL <span class="optional">optional</span>
                                 </label>
                                 <div class="input-group">
-                                    <input type="url" id="settingSettingsUrl" class="neu-input" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="http://mein-server.de/settings.json" data-en-placeholder="http://my-server.com/settings.json" aria-describedby="settingSettingsUrlError" />
-                                    <button type="button" id="btnPreviewJson" class="btn-neu btn-small btn-neu-info" data-en="Check">Prüfen</button>
+                                    <input type="url" id="settingSettingsUrl" class="neu-input" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="http://my-server.com/settings.json" data-de-placeholder="http://mein-server.de/settings.json" aria-describedby="settingSettingsUrlError" />
+                                    <button type="button" id="btnPreviewJson" class="btn-neu btn-small btn-neu-info" data-de="Prüfen">Check</button>
                                 </div>
                                 <p class="field-error" id="settingSettingsUrlError" role="alert" hidden></p>
                             </div>
 
                             <div class="field">
-                                <label class="form-label" for="settingHttpAuthUser" data-en-html="HTTP auth user name <span class='optional'>optional</span>">
-                                    HTTP-Auth Benutzername
-                                    <span class="optional">optional</span>
+                                <label class="form-label" for="settingHttpAuthUser" data-de-html="HTTP-Auth Benutzername <span class='optional'>optional</span>">
+                                    HTTP auth user name <span class="optional">optional</span>
                                 </label>
-                                <input type="text" id="settingHttpAuthUser" class="neu-input" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="z. B. apiuser" data-en-placeholder="e.g. apiuser" aria-describedby="settingHttpAuthUserError" />
+                                <input type="text" id="settingHttpAuthUser" class="neu-input" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="e.g. apiuser" data-de-placeholder="z. B. apiuser" aria-describedby="settingHttpAuthUserError" />
                                 <p class="field-error" id="settingHttpAuthUserError" role="alert" hidden></p>
                             </div>
 
                             <div class="field">
-                                <label class="form-label" for="settingHttpAuthPassword" data-en-html="HTTP auth password <span class='optional'>optional</span>">
-                                    HTTP-Auth Passwort
-                                    <span class="optional">optional</span>
+                                <label class="form-label" for="settingHttpAuthPassword" data-de-html="HTTP-Auth Passwort <span class='optional'>optional</span>">
+                                    HTTP auth password <span class="optional">optional</span>
                                 </label>
                                 <div class="input-affix">
-                                    <input type="password" id="settingHttpAuthPassword" class="neu-input" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Leer = gespeichertes behalten" data-en-placeholder="Empty = keep the stored one" aria-describedby="settingHttpAuthPasswordError settingHttpAuthPasswordHint" />
-                                    <button type="button" class="icon-btn" data-reveal="settingHttpAuthPassword" aria-label="Passwort anzeigen" data-en-aria-label="Show password" aria-pressed="false">
+                                    <input type="password" id="settingHttpAuthPassword" class="neu-input" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Empty = keep the stored one" data-de-placeholder="Leer = gespeichertes behalten" aria-describedby="settingHttpAuthPasswordError settingHttpAuthPasswordHint" />
+                                    <button type="button" class="icon-btn" data-reveal="settingHttpAuthPassword" aria-label="Show password" data-de-aria-label="Passwort anzeigen" aria-pressed="false">
                                         <svg class="icon" aria-hidden="true"><use href="#i-eye" /></svg>
                                     </button>
                                 </div>
-                                <p class="field-hint" id="settingHttpAuthPasswordHint" data-en="The device does not return the stored password. Leave the field empty to keep it.">Das Gerät gibt das gespeicherte Passwort nicht zurück. Leer lassen, um es zu behalten.</p>
+                                <p class="field-hint" id="settingHttpAuthPasswordHint" data-de="Das Gerät gibt das gespeicherte Passwort nicht zurück. Leer lassen, um es zu behalten.">The device does not return the stored password. Leave the field empty to keep it.</p>
                                 <p class="field-error" id="settingHttpAuthPasswordError" role="alert" hidden></p>
                             </div>
 
                             <div class="save-zone" id="settingsSaveZone">
-                                <span class="dirty-note" data-en="Unsaved changes">Ungespeicherte Änderungen</span>
+                                <span class="dirty-note" data-de="Ungespeicherte Änderungen">Unsaved changes</span>
                                 <div class="btn-row">
-                                    <button type="submit" id="btnSaveSettings" class="btn-neu btn-neu-ready btn-sys" data-en="Save settings">Einstellungen speichern</button>
+                                    <button type="submit" id="btnSaveSettings" class="btn-neu btn-neu-ready btn-sys" data-de="Einstellungen speichern">Save settings</button>
                                 </div>
                             </div>
                         </form>
@@ -452,42 +444,42 @@
                     <!-- Experten-Bereich -->
                     <div class="collapsible" data-collapsible data-tone="warn">
                         <button type="button" class="collapsible-head" aria-expanded="false" aria-controls="expertBody">
-                            <span data-en="Expert settings">Experten-Bereich</span>
+                            <span data-de="Experten-Bereich">Expert settings</span>
                             <span class="collapsible-icon" aria-hidden="true">▲</span>
                         </button>
                         <div class="collapsible-body" id="expertBody">
                             <div class="collapsible-inner">
                                 <div class="collapsible-content">
-                                    <p class="field-hint" data-en="These options are saved on the device as soon as you switch them.">Diese Optionen werden beim Umschalten sofort auf dem Gerät gespeichert.</p>
+                                    <p class="field-hint" data-de="Diese Optionen werden beim Umschalten sofort auf dem Gerät gespeichert.">These options are saved on the device as soon as you switch them.</p>
                                     <label class="form-check-neu">
                                         <input type="checkbox" id="settingMotionWakeup" />
                                         <span class="check-text">
                                             <span class="check-title">Motion Wakeup</span>
-                                            <span class="check-desc" data-en="Wakes the firmware up on motion (URL mode only).">Weckt die Firmware bei Bewegung auf (nur im URL-Modus).</span>
+                                            <span class="check-desc" data-de="Weckt die Firmware bei Bewegung auf (nur im URL-Modus).">Wakes the firmware up on motion (URL mode only).</span>
                                         </span>
                                     </label>
                                     <label class="form-check-neu">
                                         <input type="checkbox" id="settingAutoRotation" checked />
                                         <span class="check-text">
                                             <span class="check-title">Auto Rotation</span>
-                                            <span class="check-desc" data-en="Turns the image automatically using the orientation sensor.">Richtet das Bild automatisch nach dem Lagesensor aus.</span>
+                                            <span class="check-desc" data-de="Richtet das Bild automatisch nach dem Lagesensor aus.">Turns the image automatically using the orientation sensor.</span>
                                         </span>
                                     </label>
                                     <label class="form-check-neu">
                                         <input type="checkbox" id="settingChargerMode" />
                                         <span class="check-text">
-                                            <span class="check-title" data-en="Charger Mode (NiMH only)">Charger Mode (nur NiMH)</span>
-                                            <span class="check-desc is-warn" data-en="⚠ Use with NiMH rechargeable batteries only! Charges them via USB-C.">⚠ Nur mit NiMH-Akkus nutzen! Lädt den Akku über USB-C.</span>
+                                            <span class="check-title" data-de="Charger Mode (nur NiMH)">Charger Mode (NiMH only)</span>
+                                            <span class="check-desc is-warn" data-de="⚠ Nur mit NiMH-Akkus nutzen! Lädt den Akku über USB-C.">⚠ Use with NiMH rechargeable batteries only! Charges them via USB-C.</span>
                                         </span>
                                     </label>
 
                                     <div class="zone-danger">
                                         <div class="sub-head">
-                                            <h3 data-en="Danger zone">Gefahrenzone</h3>
+                                            <h3 data-de="Gefahrenzone">Danger zone</h3>
                                         </div>
-                                        <p class="field-hint" data-en="Deletes all settings, Wi-Fi credentials and stored images on the device.">Löscht alle Einstellungen, WLAN-Zugangsdaten und gespeicherte Bilder auf dem Gerät.</p>
+                                        <p class="field-hint" data-de="Löscht alle Einstellungen, WLAN-Zugangsdaten und gespeicherte Bilder auf dem Gerät.">Deletes all settings, Wi-Fi credentials and stored images on the device.</p>
                                         <div class="btn-row">
-                                            <button type="button" id="btnFactoryReset" class="btn-neu btn-neu-danger btn-sys" data-en="Reset device">Gerät zurücksetzen</button>
+                                            <button type="button" id="btnFactoryReset" class="btn-neu btn-neu-danger btn-sys" data-de="Gerät zurücksetzen">Reset device</button>
                                         </div>
                                     </div>
                                 </div>
@@ -500,15 +492,13 @@
             <!-- Help and log: at the end of the view, with or without a connected device -->
             <div class="view-foot view-narrow" id="deviceFoot">
                 <div class="view-foot-row">
-                    <p class="field-hint" data-en-html="Problems? The <a href='#hilfe'>help</a> has the details.">
-                        Probleme? In der
-                        <a href="#hilfe" data-en="Help">Hilfe</a>
-                        stehen die Details.
+                    <p class="field-hint" data-de-html="Probleme? In der <a href='#hilfe'>Hilfe</a> stehen die Details.">
+                        Problems? The <a href="#hilfe">help</a> has the details.
                     </p>
                     <button type="button" class="btn-neu btn-util btn-neu-primary log-btn" id="btnLog" aria-expanded="false" aria-controls="logPanel">Log</button>
                 </div>
                 <div class="log-panel" id="logPanel" hidden>
-                    <pre class="terminal" id="statusLogOutput" tabindex="0" aria-label="Verlauf der Meldungen" data-en-aria-label="Message history"></pre>
+                    <pre class="terminal" id="statusLogOutput" tabindex="0" aria-label="Message history" data-de-aria-label="Verlauf der Meldungen"></pre>
                 </div>
             </div>
         </section>
@@ -525,98 +515,90 @@
                             <span class="badge" id="offlineFwChannelBadge" hidden></span>
                         </div>
                     </div>
-                    <p class="card-desc" data-en="Open-source firmware for maximum independence. All data stays local, over Bluetooth or Wi-Fi.">Open-Source-Firmware für maximale Unabhängigkeit. Alle Daten laufen lokal über Bluetooth oder WLAN.</p>
+                    <p class="card-desc" data-de="Open-Source-Firmware für maximale Unabhängigkeit. Alle Daten laufen lokal über Bluetooth oder WLAN.">Open-source firmware for maximum independence. All data stays local, over Bluetooth or Wi-Fi.</p>
 
                     <div class="field">
-                        <span class="form-label" id="otaModeTitle" data-en="Connection">Verbindungsweg</span>
+                        <span class="form-label" id="otaModeTitle" data-de="Verbindungsweg">Connection</span>
                         <div class="seg" role="group" aria-labelledby="otaModeTitle">
                             <button type="button" id="btnOtaBle" class="seg-btn" aria-pressed="true">Bluetooth (BLE)</button>
-                            <button type="button" id="btnOtaSerial" class="seg-btn" aria-pressed="false" data-en="USB cable (COM)">USB-Kabel (COM)</button>
+                            <button type="button" id="btnOtaSerial" class="seg-btn" aria-pressed="false" data-de="USB-Kabel (COM)">USB cable (COM)</button>
                         </div>
                     </div>
-                    <p id="bleModeNotice" class="callout callout-info" data-en-html="<span class='callout-caption'>📶 Bluetooth update</span> The e-paper must be switched on and connected via Bluetooth (active for about 30 seconds after pressing the reset button).">
-                        <span class="callout-caption">📶 Bluetooth-Update</span>
-                        Das E-Paper muss eingeschaltet und per Bluetooth verbunden sein (nach Drücken der Reset-Taste ca. 30 Sekunden aktiv).
+                    <p id="bleModeNotice" class="callout callout-info" data-de-html="<span class='callout-caption'>📶 Bluetooth-Update</span> Das E-Paper muss eingeschaltet und per Bluetooth verbunden sein (nach Drücken der Reset-Taste ca. 30 Sekunden aktiv).">
+                        <span class="callout-caption">📶 Bluetooth update</span> The e-paper must be switched on and connected via Bluetooth (active for about 30 seconds after pressing the reset button).
                     </p>
-                    <p id="serialModeNotice" class="callout callout-warn" hidden data-en-html="<span class='callout-caption'>🔌 USB instructions</span> Connect the e-paper to the PC with a USB-C cable. The cover can stay on: if needed, the page asks you to briefly press the reset button. If the e-paper is not found or flashing does not start: <a href='#hilfe' data-help-target='helpUsb'>Help with USB problems</a>">
-                        <span class="callout-caption">🔌 Anleitung für USB</span>
-                        Verbinde das E-Paper per USB-C-Kabel mit dem PC. Die Abdeckung kann dran bleiben: Wenn nötig, bittet dich die Seite um einen kurzen Druck auf die Reset-Taste. Wird das E-Paper nicht gefunden oder startet das Flashen nicht:
-                        <a href="#hilfe" data-help-target="helpUsb">Hilfe zu USB-Problemen</a>
+                    <p id="serialModeNotice" class="callout callout-warn" hidden data-de-html="<span class='callout-caption'>🔌 Anleitung für USB</span> Verbinde das E-Paper per USB-C-Kabel mit dem PC. Die Abdeckung kann dran bleiben: Wenn nötig, bittet dich die Seite um einen kurzen Druck auf die Reset-Taste. Wird das E-Paper nicht gefunden oder startet das Flashen nicht: <a href='#hilfe' data-help-target='helpUsb'>Hilfe zu USB-Problemen</a>">
+                        <span class="callout-caption">🔌 USB instructions</span> Connect the e-paper to the PC with a USB-C cable. The cover can stay on: if needed, the page asks you to briefly press the reset button. If the e-paper is not found or flashing does not start: <a href="#hilfe" data-help-target="helpUsb">Help with USB problems</a>
                     </p>
-                    <p id="serialUnsupportedNotice" class="callout callout-err" role="alert" hidden data-en-html="<span class='callout-caption'>⚠️ Not supported</span> This browser does not support serial connections (Web Serial API). Use Chrome, Edge or Opera on a PC for USB flashing.">
-                        <span class="callout-caption">⚠️ Nicht unterstützt</span>
-                        Dieser Browser unterstützt keine serielle Verbindung (Web Serial API). Nutze Chrome, Edge oder Opera auf einem PC für USB-Flashing.
+                    <p id="serialUnsupportedNotice" class="callout callout-err" role="alert" hidden data-de-html="<span class='callout-caption'>⚠️ Nicht unterstützt</span> Dieser Browser unterstützt keine serielle Verbindung (Web Serial API). Nutze Chrome, Edge oder Opera auf einem PC für USB-Flashing.">
+                        <span class="callout-caption">⚠️ Not supported</span> This browser does not support serial connections (Web Serial API). Use Chrome, Edge or Opera on a PC for USB flashing.
                     </p>
 
                     <div class="btn-row">
                         <button type="button" id="btnUpdateOfflineFw" class="btn-neu btn-neu-signal btn-sys">
-                            <span data-en="Flash">Flashen</span>
+                            <span data-de="Flashen">Flash</span>
                             <span class="btn-chip otaModeLabel">BLE</span>
                         </button>
                     </div>
-                    <p class="field-hint" data-en-html="Documentation &amp; source code: <a href='https://github.com/paperlesspaper/paperlesspaper-firmware-offline' target='_blank' rel='noopener noreferrer'>Offline firmware on GitHub ↗</a>">
-                        Dokumentation &amp; Quellcode:
-                        <a href="https://github.com/paperlesspaper/paperlesspaper-firmware-offline" target="_blank" rel="noopener noreferrer">Offline-Firmware auf GitHub ↗</a>
+                    <p class="field-hint" data-de-html="Dokumentation &amp; Quellcode: <a href='https://github.com/paperlesspaper/paperlesspaper-firmware-offline' target='_blank' rel='noopener noreferrer'>Offline-Firmware auf GitHub ↗</a>">
+                        Documentation & source code: <a href="https://github.com/paperlesspaper/paperlesspaper-firmware-offline" target="_blank" rel="noopener noreferrer">Offline firmware on GitHub ↗</a>
                     </p>
                 </div>
 
                 <!-- Everything else: cloud firmware, certificate backup, custom firmware, debug monitor -->
                 <div class="collapsible" id="moreFirmware" data-collapsible>
                     <button type="button" class="collapsible-head" aria-expanded="false" aria-controls="moreFirmwareBody">
-                        <span data-en="More options">Weitere Optionen</span>
+                        <span data-de="Weitere Optionen">More options</span>
                         <span class="collapsible-icon" aria-hidden="true">▲</span>
                     </button>
                     <div class="collapsible-body" id="moreFirmwareBody">
                         <div class="collapsible-inner">
                             <div class="collapsible-content">
-                                <p class="field-hint" data-en="Cloud firmware, certificate backup and custom firmware. The connection chosen above applies here as well.">Cloud-Firmware, Zertifikat-Backup und eigene Firmware. Der oben gewählte Verbindungsweg gilt auch hier.</p>
+                                <p class="field-hint" data-de="Cloud-Firmware, Zertifikat-Backup und eigene Firmware. Der oben gewählte Verbindungsweg gilt auch hier.">Cloud firmware, certificate backup and custom firmware. The connection chosen above applies here as well.</p>
 
                                 <div class="sub-head">
                                     <h3>Original Cloud Firmware</h3>
                                     <span class="badge badge-info">Cloud</span>
                                 </div>
-                                <p class="card-desc" data-en="Official firmware that connects to the Paperlesspaper cloud and shows images from the app.">Offizielle Firmware zur Verbindung mit der Paperlesspaper Cloud und Bildanzeige über die App.</p>
+                                <p class="card-desc" data-de="Offizielle Firmware zur Verbindung mit der Paperlesspaper Cloud und Bildanzeige über die App.">Official firmware that connects to the Paperlesspaper cloud and shows images from the app.</p>
                                 <div class="btn-row">
                                     <button type="button" id="btnFetchOriginalFw" class="btn-neu btn-neu-info btn-sys">
-                                        <span data-en="Flash">Flashen</span>
+                                        <span data-de="Flashen">Flash</span>
                                         <span class="btn-chip otaModeLabel">BLE</span>
                                     </button>
                                 </div>
-                                <p class="field-hint" data-en-html="Documentation &amp; source code: <a href='https://github.com/paperlesspaper/paperlesspaper-firmware' target='_blank' rel='noopener noreferrer'>Cloud firmware on GitHub ↗</a>">
-                                    Dokumentation &amp; Quellcode:
-                                    <a href="https://github.com/paperlesspaper/paperlesspaper-firmware" target="_blank" rel="noopener noreferrer">Cloud-Firmware auf GitHub ↗</a>
+                                <p class="field-hint" data-de-html="Dokumentation &amp; Quellcode: <a href='https://github.com/paperlesspaper/paperlesspaper-firmware' target='_blank' rel='noopener noreferrer'>Cloud-Firmware auf GitHub ↗</a>">
+                                    Documentation & source code: <a href="https://github.com/paperlesspaper/paperlesspaper-firmware" target="_blank" rel="noopener noreferrer">Cloud firmware on GitHub ↗</a>
                                 </p>
 
                                 <hr class="divider" />
 
                                 <div class="sub-head">
-                                    <h3 data-en="Back up certificates (SPIFFS)">Zertifikate sichern (SPIFFS)</h3>
+                                    <h3 data-de="Zertifikate sichern (SPIFFS)">Back up certificates (SPIFFS)</h3>
                                     <span class="badge">0x3B0000 · 256 KB</span>
                                 </div>
-                                <p class="card-desc" data-en="The cloud firmware needs device-specific AWS IoT certificates on the SPIFFS partition. Back them up before you switch firmware.">Die Cloud-Firmware benötigt gerätespezifische AWS-IoT-Zertifikate auf der SPIFFS-Partition. Sichere sie, bevor du die Firmware wechselst.</p>
+                                <p class="card-desc" data-de="Die Cloud-Firmware benötigt gerätespezifische AWS-IoT-Zertifikate auf der SPIFFS-Partition. Sichere sie, bevor du die Firmware wechselst.">The cloud firmware needs device-specific AWS IoT certificates on the SPIFFS partition. Back them up before you switch firmware.</p>
                                 <div id="spiffsBleNotice" class="callout callout-warn callout-action">
-                                    <span data-en="Backing up and restoring the certificates only works over the USB cable.">Backup und Wiederherstellung der Zertifikate funktionieren nur über das USB-Kabel.</span>
-                                    <button type="button" id="btnSwitchToUsb" class="btn-neu btn-util btn-neu-primary" data-en="Switch to USB">Zu USB wechseln</button>
+                                    <span data-de="Backup und Wiederherstellung der Zertifikate funktionieren nur über das USB-Kabel.">Backing up and restoring the certificates only works over the USB cable.</span>
+                                    <button type="button" id="btnSwitchToUsb" class="btn-neu btn-util btn-neu-primary" data-de="Zu USB wechseln">Switch to USB</button>
                                 </div>
                                 <div id="spiffsUsbTools" class="btn-row" hidden>
-                                    <button type="button" id="btnBackupSpiffs" class="btn-neu btn-neu-ready btn-sys" data-en="Back up certificates">Zertifikate sichern</button>
-                                    <button type="button" id="btnSelectSpiffs" class="btn-neu btn-neu-attention btn-sys" data-en="Restore certificates">Zertifikate wiederherstellen</button>
+                                    <button type="button" id="btnBackupSpiffs" class="btn-neu btn-neu-ready btn-sys" data-de="Zertifikate sichern">Back up certificates</button>
+                                    <button type="button" id="btnSelectSpiffs" class="btn-neu btn-neu-attention btn-sys" data-de="Zertifikate wiederherstellen">Restore certificates</button>
                                 </div>
 
                                 <hr class="divider" />
 
                                 <div class="sub-head">
-                                    <h3 data-en="Custom firmware">Eigene Firmware</h3>
+                                    <h3 data-de="Eigene Firmware">Custom firmware</h3>
                                     <span class="badge badge-warn">.bin</span>
                                 </div>
-                                <p class="card-desc" data-en-html="Flashes an app image you built yourself (<code>firmware.bin</code>) for the ESP32-C6.">
-                                    Flasht ein selbst gebautes App-Image (
-                                    <code>firmware.bin</code>
-                                    ) für den ESP32-C6.
+                                <p class="card-desc" data-de-html="Flasht ein selbst gebautes App-Image ( <code>firmware.bin</code> ) für den ESP32-C6.">
+                                    Flashes an app image you built yourself (<code>firmware.bin</code>) for the ESP32-C6.
                                 </p>
                                 <div class="btn-row">
                                     <button type="button" id="btnSelectFw" class="btn-neu btn-neu-attention btn-sys">
-                                        <span data-en="Choose file">Datei wählen</span>
+                                        <span data-de="Datei wählen">Choose file</span>
                                         <span class="btn-chip otaModeLabel">BLE</span>
                                     </button>
                                 </div>
@@ -626,15 +608,15 @@
                                 <!-- Serial monitor: diagnostic zone (dashed), USB only -->
                                 <div id="serialMonitorContainer" class="aux-zone" hidden>
                                     <div class="sub-head">
-                                        <h3 data-en="Serial debug monitor">Serieller Debug-Monitor</h3>
+                                        <h3 data-de="Serieller Debug-Monitor">Serial debug monitor</h3>
                                         <span class="badge">115200 Baud</span>
                                     </div>
                                     <div class="btn-row">
-                                        <button type="button" id="btnToggleSerialMonitor" class="btn-neu btn-sys btn-grow">Starten</button>
-                                        <button type="button" id="btnClearSerialLog" class="btn-neu btn-neu-danger-text btn-sys" data-en="Clear log">Log leeren</button>
+                                        <button type="button" id="btnToggleSerialMonitor" class="btn-neu btn-sys btn-grow">Start</button>
+                                        <button type="button" id="btnClearSerialLog" class="btn-neu btn-neu-danger-text btn-sys" data-de="Log leeren">Clear log</button>
                                     </div>
                                     <div id="serialLogBox" hidden>
-                                        <pre id="serialLogOutput" class="terminal terminal-serial" tabindex="0" aria-label="Serielle Ausgabe" data-en-aria-label="Serial output"></pre>
+                                        <pre id="serialLogOutput" class="terminal terminal-serial" tabindex="0" aria-label="Serial output" data-de-aria-label="Serielle Ausgabe"></pre>
                                     </div>
                                 </div>
                             </div>
@@ -649,14 +631,14 @@
             <div class="stack view-narrow accordion">
                 <div class="neu-card" data-tone="info">
                     <div class="card-head">
-                        <h2 id="helpTitle" data-en="Help">Hilfe</h2>
+                        <h2 id="helpTitle" data-de="Hilfe">Help</h2>
                     </div>
-                    <p class="card-desc" data-en="In short: connect, send an image, download images automatically and switch firmware.">Kurz erklärt: verbinden, Bild senden, Bild automatisch laden und Firmware wechseln.</p>
+                    <p class="card-desc" data-de="Kurz erklärt: verbinden, Bild senden, Bild automatisch laden und Firmware wechseln.">In short: connect, send an image, download images automatically and switch firmware.</p>
                 </div>
 
                 <div class="collapsible open" data-collapsible>
                     <button type="button" class="collapsible-head" aria-expanded="true" aria-controls="helpStart">
-                        <span data-en="🚀 Getting started">🚀 Erste Schritte</span>
+                        <span data-de="🚀 Erste Schritte">🚀 Getting started</span>
                         <span class="collapsible-icon" aria-hidden="true">▲</span>
                     </button>
                     <div class="collapsible-body" id="helpStart">
@@ -666,37 +648,32 @@
                                     <li class="step-item">
                                         <span class="step-num">1</span>
                                         <div>
-                                            <strong data-en="Press the reset button once">Reset-Taste einmal drücken</strong>
-                                            <span class="step-desc" data-en="The big button on the back. Bluetooth is then active for 30 seconds.">Großer Knopf auf der Rückseite. Bluetooth ist danach 30 Sekunden aktiv.</span>
+                                            <strong data-de="Reset-Taste einmal drücken">Press the reset button once</strong>
+                                            <span class="step-desc" data-de="Großer Knopf auf der Rückseite. Bluetooth ist danach 30 Sekunden aktiv.">The big button on the back. Bluetooth is then active for 30 seconds.</span>
                                         </div>
                                     </li>
                                     <li class="step-item">
                                         <span class="step-num">2</span>
                                         <div>
-                                            <strong data-en="Tap “Connect” at the top">Oben auf „Verbinden“ tippen</strong>
-                                            <span class="step-desc" data-en-html="In the list your display is called <code>epd7-…</code> or <code>epd13-…</code>">
-                                                In der Liste heißt dein Display
-                                                <code>epd7-…</code>
-                                                oder
-                                                <code>epd13-…</code>
+                                            <strong data-de="Oben auf „Verbinden“ tippen">Tap “Connect” at the top</strong>
+                                            <span class="step-desc" data-de-html="In der Liste heißt dein Display <code>epd7-…</code> oder <code>epd13-…</code>">
+                                                In the list your display is called <code>epd7-…</code> or <code>epd13-…</code>
                                             </span>
                                         </div>
                                     </li>
                                     <li class="step-item">
                                         <span class="step-num">3</span>
                                         <div>
-                                            <strong data-en="Get going">Loslegen</strong>
-                                            <span class="step-desc" data-en="Send an image under “Image”, or set up Wi-Fi and a download URL under “Device”.">Unter „Bild“ ein Bild senden oder unter „Gerät“ WLAN und Download-URL einrichten.</span>
+                                            <strong data-de="Loslegen">Get going</strong>
+                                            <span class="step-desc" data-de="Unter „Bild“ ein Bild senden oder unter „Gerät“ WLAN und Download-URL einrichten.">Send an image under “Image”, or set up Wi-Fi and a download URL under “Device”.</span>
                                         </div>
                                     </li>
                                 </ol>
-                                <p class="callout callout-warn" data-en-html="<span class='callout-caption'>Still running the cloud firmware?</span> There, Bluetooth is only active after a factory reset: press the reset button 5 times in quick succession and wait for the Wi-Fi connection screen. Then flash the offline firmware under “Firmware”.">
-                                    <span class="callout-caption">Noch die Cloud-Firmware installiert?</span>
-                                    Dort ist Bluetooth nur nach einem Werksreset aktiv: Reset-Taste 5× schnell hintereinander drücken und warten, bis der WLAN-Verbindungsbildschirm erscheint. Danach unter „Firmware“ die Offline-Firmware flashen.
+                                <p class="callout callout-warn" data-de-html="<span class='callout-caption'>Noch die Cloud-Firmware installiert?</span> Dort ist Bluetooth nur nach einem Werksreset aktiv: Reset-Taste 5× schnell hintereinander drücken und warten, bis der WLAN-Verbindungsbildschirm erscheint. Danach unter „Firmware“ die Offline-Firmware flashen.">
+                                    <span class="callout-caption">Still running the cloud firmware?</span> There, Bluetooth is only active after a factory reset: press the reset button 5 times in quick succession and wait for the Wi-Fi connection screen. Then flash the offline firmware under “Firmware”.
                                 </p>
-                                <p class="callout" data-en-html="<span class='callout-caption'>Supported browsers</span> Bluetooth needs Chrome, Edge or Opera (Android, Windows, macOS, Linux). USB flashing needs one of these browsers on a PC. Safari and Firefox support neither.">
-                                    <span class="callout-caption">Unterstützte Browser</span>
-                                    Bluetooth braucht Chrome, Edge oder Opera (Android, Windows, macOS, Linux). USB-Flashing braucht einen dieser Browser auf einem PC. Safari und Firefox unterstützen beides nicht.
+                                <p class="callout" data-de-html="<span class='callout-caption'>Unterstützte Browser</span> Bluetooth braucht Chrome, Edge oder Opera (Android, Windows, macOS, Linux). USB-Flashing braucht einen dieser Browser auf einem PC. Safari und Firefox unterstützen beides nicht.">
+                                    <span class="callout-caption">Supported browsers</span> Bluetooth needs Chrome, Edge or Opera (Android, Windows, macOS, Linux). USB flashing needs one of these browsers on a PC. Safari and Firefox support neither.
                                 </p>
                             </div>
                         </div>
@@ -705,7 +682,7 @@
 
                 <div class="collapsible" data-collapsible>
                     <button type="button" class="collapsible-head" aria-expanded="false" aria-controls="helpButtons">
-                        <span data-en="🔘 Buttons on the device">🔘 Tasten am Gerät</span>
+                        <span data-de="🔘 Tasten am Gerät">🔘 Buttons on the device</span>
                         <span class="collapsible-icon" aria-hidden="true">▲</span>
                     </button>
                     <div class="collapsible-body" id="helpButtons">
@@ -714,22 +691,22 @@
                                 <dl class="def-list">
                                     <div class="def-row">
                                         <dt>1× Reset</dt>
-                                        <dd data-en="Setup mode: Bluetooth is active for 30 seconds. Without a connection the device updates the image as usual and goes back to sleep. On battery power it ends a connection after 10 minutes without input.">Einrichtungsmodus: Bluetooth ist 30 Sekunden aktiv. Ohne Verbindung aktualisiert das Gerät das Bild wie gewohnt und schläft wieder ein. Im Batteriebetrieb beendet es eine Verbindung nach 10 Minuten ohne Eingabe.</dd>
+                                        <dd data-de="Einrichtungsmodus: Bluetooth ist 30 Sekunden aktiv. Ohne Verbindung aktualisiert das Gerät das Bild wie gewohnt und schläft wieder ein. Im Batteriebetrieb beendet es eine Verbindung nach 10 Minuten ohne Eingabe.">Setup mode: Bluetooth is active for 30 seconds. Without a connection the device updates the image as usual and goes back to sleep. On battery power it ends a connection after 10 minutes without input.</dd>
                                     </div>
                                     <div class="def-row">
                                         <dt>2× Reset</dt>
-                                        <dd data-en="Update now: skips Bluetooth and downloads the image from the server again, even if it has not changed.">Sofort aktualisieren: überspringt Bluetooth und lädt das Bild neu vom Server, auch wenn es sich nicht geändert hat.</dd>
+                                        <dd data-de="Sofort aktualisieren: überspringt Bluetooth und lädt das Bild neu vom Server, auch wenn es sich nicht geändert hat.">Update now: skips Bluetooth and downloads the image from the server again, even if it has not changed.</dd>
                                     </div>
                                     <div class="def-row">
                                         <dt>5× Reset</dt>
-                                        <dd data-en="Factory reset: deletes settings, Wi-Fi credentials and the stored image.">Werkseinstellungen: löscht Einstellungen, WLAN-Zugangsdaten und das gespeicherte Bild.</dd>
+                                        <dd data-de="Werkseinstellungen: löscht Einstellungen, WLAN-Zugangsdaten und das gespeicherte Bild.">Factory reset: deletes settings, Wi-Fi credentials and the stored image.</dd>
                                     </div>
                                     <div class="def-row">
-                                        <dt data-en="Small + reset">Klein + Reset</dt>
-                                        <dd data-en="Bootloader by hand. Only needed if USB flashing does not start otherwise, see “USB: troubleshooting”. The small button sits under the wooden cover.">Bootloader von Hand. Nur nötig, wenn das Flashen per USB sonst nicht startet, siehe „USB: Probleme beheben“. Der kleine Knopf sitzt unter der Holzabdeckung.</dd>
+                                        <dt data-de="Klein + Reset">Small + reset</dt>
+                                        <dd data-de="Bootloader von Hand. Nur nötig, wenn das Flashen per USB sonst nicht startet, siehe „USB: Probleme beheben“. Der kleine Knopf sitzt unter der Holzabdeckung.">Bootloader by hand. Only needed if USB flashing does not start otherwise, see “USB: troubleshooting”. The small button sits under the wooden cover.</dd>
                                     </div>
                                 </dl>
-                                <p class="field-hint" data-en="Reset is the big button on the back. Multiple presses count when each press follows the previous one within 3 seconds.">Reset ist der große Knopf auf der Rückseite. Mehrfaches Drücken zählt, wenn jeder Druck innerhalb von 3 Sekunden auf den vorigen folgt.</p>
+                                <p class="field-hint" data-de="Reset ist der große Knopf auf der Rückseite. Mehrfaches Drücken zählt, wenn jeder Druck innerhalb von 3 Sekunden auf den vorigen folgt.">Reset is the big button on the back. Multiple presses count when each press follows the previous one within 3 seconds.</p>
                             </div>
                         </div>
                     </div>
@@ -737,7 +714,7 @@
 
                 <div class="collapsible" data-collapsible>
                     <button type="button" class="collapsible-head" aria-expanded="false" aria-controls="helpImage">
-                        <span data-en="🎨 Send an image via Bluetooth">🎨 Bild per Bluetooth senden</span>
+                        <span data-de="🎨 Bild per Bluetooth senden">🎨 Send an image via Bluetooth</span>
                         <span class="collapsible-icon" aria-hidden="true">▲</span>
                     </button>
                     <div class="collapsible-body" id="helpImage">
@@ -747,28 +724,27 @@
                                     <li class="step-item">
                                         <span class="step-num">1</span>
                                         <div>
-                                            <strong data-en="Choose an image under “Image”">Unter „Bild“ ein Bild wählen</strong>
-                                            <span class="step-desc" data-en="It is fitted to the display and converted to its 6 colors. The preview shows the result.">Es wird an das Display angepasst und in dessen 6 Farben umgerechnet. Die Vorschau zeigt das Ergebnis.</span>
+                                            <strong data-de="Unter „Bild“ ein Bild wählen">Choose an image under “Image”</strong>
+                                            <span class="step-desc" data-de="Es wird an das Display angepasst und in dessen 6 Farben umgerechnet. Die Vorschau zeigt das Ergebnis.">It is fitted to the display and converted to its 6 colors. The preview shows the result.</span>
                                         </div>
                                     </li>
                                     <li class="step-item">
                                         <span class="step-num">2</span>
                                         <div>
-                                            <strong data-en="Adjust if needed">Bei Bedarf anpassen</strong>
-                                            <span class="step-desc" data-en="“Auto-optimize” picks suitable values. Palette, dithering, brightness, contrast and saturation are under “Image settings”. The ↻ symbol on the image rotates it. With the calibrated palette the preview shows the real display colors; a tap (on a PC: moving the mouse over it) shows the raw data.">„Auto-Optimieren“ wählt passende Werte. Palette, Dithering, Helligkeit, Kontrast und Sättigung stehen unter „Bild-Einstellungen“. Das Symbol ↻ auf dem Bild dreht es. Mit der kalibrierten Palette zeigt die Vorschau die echten Display-Farben; Antippen (am PC: mit der Maus darüberfahren) zeigt die Rohdaten.</span>
+                                            <strong data-de="Bei Bedarf anpassen">Adjust if needed</strong>
+                                            <span class="step-desc" data-de="„Auto-Optimieren“ wählt passende Werte. Palette, Dithering, Helligkeit, Kontrast und Sättigung stehen unter „Bild-Einstellungen“. Das Symbol ↻ auf dem Bild dreht es. Mit der kalibrierten Palette zeigt die Vorschau die echten Display-Farben; Antippen (am PC: mit der Maus darüberfahren) zeigt die Rohdaten.">“Auto-optimize” picks suitable values. Palette, dithering, brightness, contrast and saturation are under “Image settings”. The ↻ symbol on the image rotates it. With the calibrated palette the preview shows the real display colors; a tap (on a PC: moving the mouse over it) shows the raw data.</span>
                                         </div>
                                     </li>
                                     <li class="step-item">
                                         <span class="step-num">3</span>
                                         <div>
-                                            <strong data-en="“Send image”">„An Gerät senden“</strong>
-                                            <span class="step-desc" data-en="The device must be connected. After the transfer the image appears on the display.">Das Gerät muss verbunden sein. Nach der Übertragung erscheint das Bild auf dem Display.</span>
+                                            <strong data-de="„An Gerät senden“">“Send image”</strong>
+                                            <span class="step-desc" data-de="Das Gerät muss verbunden sein. Nach der Übertragung erscheint das Bild auf dem Display.">The device must be connected. After the transfer the image appears on the display.</span>
                                         </div>
                                     </li>
                                 </ol>
-                                <p class="callout callout-info" data-en-html="<span class='callout-caption'>Good to know</span> A sent image stays on the display. The device then no longer wakes up by itself, only with the reset button. As soon as you save a download URL under “Device”, it downloads images automatically again.">
-                                    <span class="callout-caption">Gut zu wissen</span>
-                                    Ein gesendetes Bild bleibt stehen. Das Gerät wacht dann nicht mehr von selbst auf, sondern nur über die Reset-Taste. Sobald du unter „Gerät“ eine Download-URL speicherst, lädt es Bilder wieder automatisch.
+                                <p class="callout callout-info" data-de-html="<span class='callout-caption'>Gut zu wissen</span> Ein gesendetes Bild bleibt stehen. Das Gerät wacht dann nicht mehr von selbst auf, sondern nur über die Reset-Taste. Sobald du unter „Gerät“ eine Download-URL speicherst, lädt es Bilder wieder automatisch.">
+                                    <span class="callout-caption">Good to know</span> A sent image stays on the display. The device then no longer wakes up by itself, only with the reset button. As soon as you save a download URL under “Device”, it downloads images automatically again.
                                 </p>
                             </div>
                         </div>
@@ -777,7 +753,7 @@
 
                 <div class="collapsible" data-collapsible>
                     <button type="button" class="collapsible-head" aria-expanded="false" aria-controls="helpDownload">
-                        <span data-en="🌐 Download images automatically (Wi-Fi)">🌐 Bild automatisch laden (WLAN)</span>
+                        <span data-de="🌐 Bild automatisch laden (WLAN)">🌐 Download images automatically (Wi-Fi)</span>
                         <span class="collapsible-icon" aria-hidden="true">▲</span>
                     </button>
                     <div class="collapsible-body" id="helpDownload">
@@ -787,50 +763,47 @@
                                     <li class="step-item">
                                         <span class="step-num">1</span>
                                         <div>
-                                            <strong data-en="Enter the Wi-Fi under “Device”">Unter „Gerät“ das WLAN eintragen</strong>
-                                            <span class="step-desc" data-en="Scan for networks or enter the name. The device tests the connection and only stores the credentials if it succeeds.">Netz scannen oder den Namen eingeben. Das Gerät testet die Verbindung und speichert die Zugangsdaten nur bei Erfolg.</span>
+                                            <strong data-de="Unter „Gerät“ das WLAN eintragen">Enter the Wi-Fi under “Device”</strong>
+                                            <span class="step-desc" data-de="Netz scannen oder den Namen eingeben. Das Gerät testet die Verbindung und speichert die Zugangsdaten nur bei Erfolg.">Scan for networks or enter the name. The device tests the connection and only stores the credentials if it succeeds.</span>
                                         </div>
                                     </li>
                                     <li class="step-item">
                                         <span class="step-num">2</span>
                                         <div>
-                                            <strong data-en="Save the download URL and interval">Download-URL und Intervall speichern</strong>
-                                            <span class="step-desc" data-en="The URL points to an image on your server (http or https). The device downloads it at the set interval, from 60 seconds to 30 days. “Check” shows whether the device can display the image.">Die URL zeigt auf ein Bild auf deinem Server (http oder https). Das Gerät lädt es im eingestellten Abstand, von 60 Sekunden bis 30 Tage. „Prüfen“ zeigt, ob das Gerät das Bild anzeigen kann.</span>
+                                            <strong data-de="Download-URL und Intervall speichern">Save the download URL and interval</strong>
+                                            <span class="step-desc" data-de="Die URL zeigt auf ein Bild auf deinem Server (http oder https). Das Gerät lädt es im eingestellten Abstand, von 60 Sekunden bis 30 Tage. „Prüfen“ zeigt, ob das Gerät das Bild anzeigen kann.">The URL points to an image on your server (http or https). The device downloads it at the set interval, from 60 seconds to 30 days. “Check” shows whether the device can display the image.</span>
                                         </div>
                                     </li>
                                     <li class="step-item">
                                         <span class="step-num">3</span>
                                         <div>
-                                            <strong data-en="Put the image on the server">Bild auf dem Server ablegen</strong>
-                                            <span class="step-desc" data-en="Ideally an image from the editor: tap “BMP download” under “Image”.">Am besten ein Bild aus dem Editor: unter „Bild“ auf „BMP-Download“ tippen.</span>
+                                            <strong data-de="Bild auf dem Server ablegen">Put the image on the server</strong>
+                                            <span class="step-desc" data-de="Am besten ein Bild aus dem Editor: unter „Bild“ auf „BMP-Download“ tippen.">Ideally an image from the editor: tap “BMP download” under “Image”.</span>
                                         </div>
                                     </li>
                                 </ol>
                                 <dl class="def-list">
                                     <div class="def-row">
-                                        <dt data-en="BMP from the editor">BMP aus dem Editor</dt>
-                                        <dd data-en="Shown as it is. Best quality, recommended.">Wird unverändert angezeigt. Beste Qualität, empfohlen.</dd>
+                                        <dt data-de="BMP aus dem Editor">BMP from the editor</dt>
+                                        <dd data-de="Wird unverändert angezeigt. Beste Qualität, empfohlen.">Shown as it is. Best quality, recommended.</dd>
                                     </div>
                                     <div class="def-row">
                                         <dt>JPEG</dt>
-                                        <dd data-en="Converted to the display colors on the device. Use normal (baseline) JPEGs: progressive JPEGs are only shown coarsely.">Wird auf dem Gerät in die Display-Farben umgerechnet. Nutze normale (Baseline-)JPEGs: progressive JPEGs werden nur grob dargestellt.</dd>
+                                        <dd data-de="Wird auf dem Gerät in die Display-Farben umgerechnet. Nutze normale (Baseline-)JPEGs: progressive JPEGs werden nur grob dargestellt.">Converted to the display colors on the device. Use normal (baseline) JPEGs: progressive JPEGs are only shown coarsely.</dd>
                                     </div>
                                     <div class="def-row">
-                                        <dt data-en="Other BMP">Anderes BMP</dt>
-                                        <dd data-en="BMPs with 24 or 32 bits are converted to the display colors on the device.">BMPs mit 24 oder 32 Bit werden auf dem Gerät in die Display-Farben umgerechnet.</dd>
+                                        <dt data-de="Anderes BMP">Other BMP</dt>
+                                        <dd data-de="BMPs mit 24 oder 32 Bit werden auf dem Gerät in die Display-Farben umgerechnet.">BMPs with 24 or 32 bits are converted to the display colors on the device.</dd>
                                     </div>
                                 </dl>
-                                <p class="callout callout-info" data-en-html="<span class='callout-caption'>Size and orientation</span> Larger images are scaled down to fit, keeping their aspect ratio. Smaller images appear centered at their original size, the rest stays white. The device does not turn images between landscape and portrait: 800×480 in landscape (7.3&quot;) or 1200×1600 in portrait (13.3&quot;) fills the whole display.">
-                                    <span class="callout-caption">Größe und Ausrichtung</span>
-                                    Größere Bilder werden passend verkleinert, das Seitenverhältnis bleibt erhalten. Kleinere Bilder erscheinen in Originalgröße in der Mitte, der Rest bleibt weiß. Das Gerät dreht Bilder nicht zwischen Quer- und Hochformat: 800×480 im Querformat (7.3") oder 1200×1600 im Hochformat (13.3") füllt das Display ganz aus.
+                                <p class="callout callout-info" data-de-html="<span class='callout-caption'>Größe und Ausrichtung</span> Größere Bilder werden passend verkleinert, das Seitenverhältnis bleibt erhalten. Kleinere Bilder erscheinen in Originalgröße in der Mitte, der Rest bleibt weiß. Das Gerät dreht Bilder nicht zwischen Quer- und Hochformat: 800×480 im Querformat (7.3') oder 1200×1600 im Hochformat (13.3') füllt das Display ganz aus.">
+                                    <span class="callout-caption">Size and orientation</span> Larger images are scaled down to fit, keeping their aspect ratio. Smaller images appear centered at their original size, the rest stays white. The device does not turn images between landscape and portrait: 800×480 in landscape (7.3") or 1200×1600 in portrait (13.3") fills the whole display.
                                 </p>
-                                <p class="callout" data-en-html="<span class='callout-caption'>Download failed?</span> The display shows an error message and the device tries again after 1 to 5 minutes.">
-                                    <span class="callout-caption">Download fehlgeschlagen?</span>
-                                    Das Display zeigt eine Fehlermeldung und das Gerät versucht es nach 1 bis 5 Minuten erneut.
+                                <p class="callout" data-de-html="<span class='callout-caption'>Download fehlgeschlagen?</span> Das Display zeigt eine Fehlermeldung und das Gerät versucht es nach 1 bis 5 Minuten erneut.">
+                                    <span class="callout-caption">Download failed?</span> The display shows an error message and the device tries again after 1 to 5 minutes.
                                 </p>
-                                <p class="callout" data-en-html="<span class='callout-caption'>Settings JSON (optional)</span> With a JSON file on your server you change the interval, download URL and device options without connecting the device via Bluetooth. “Check” shows the file and applies it. The README describes its structure and has an example.">
-                                    <span class="callout-caption">Settings-JSON (optional)</span>
-                                    Mit einer JSON-Datei auf deinem Server änderst du Intervall, Download-URL und Geräte-Optionen, ohne das Gerät per Bluetooth zu verbinden. „Prüfen“ zeigt die Datei an und übernimmt sie. Aufbau und Beispiel stehen in der README.
+                                <p class="callout" data-de-html="<span class='callout-caption'>Settings-JSON (optional)</span> Mit einer JSON-Datei auf deinem Server änderst du Intervall, Download-URL und Geräte-Optionen, ohne das Gerät per Bluetooth zu verbinden. „Prüfen“ zeigt die Datei an und übernimmt sie. Aufbau und Beispiel stehen in der README.">
+                                    <span class="callout-caption">Settings JSON (optional)</span> With a JSON file on your server you change the interval, download URL and device options without connecting the device via Bluetooth. “Check” shows the file and applies it. The README describes its structure and has an example.
                                 </p>
                             </div>
                         </div>
@@ -839,63 +812,59 @@
 
                 <div class="collapsible" data-collapsible>
                     <button type="button" class="collapsible-head" aria-expanded="false" aria-controls="helpFirmware">
-                        <span data-en="💾 Switch firmware">💾 Firmware wechseln</span>
+                        <span data-de="💾 Firmware wechseln">💾 Switch firmware</span>
                         <span class="collapsible-icon" aria-hidden="true">▲</span>
                     </button>
                     <div class="collapsible-body" id="helpFirmware">
                         <div class="collapsible-inner">
                             <div class="collapsible-content prose">
-                                <p data-en="Under “Firmware” you can choose between three firmwares:">Unter „Firmware“ stehen drei Firmwares zur Wahl:</p>
+                                <p data-de="Unter „Firmware“ stehen drei Firmwares zur Wahl:">Under “Firmware” you can choose between three firmwares:</p>
                                 <dl class="def-list">
                                     <div class="def-row">
                                         <dt>Offline Firmware</dt>
-                                        <dd data-en="Independent of the cloud: images via Bluetooth or from your own server.">Unabhängig von der Cloud: Bilder per Bluetooth oder von deinem eigenen Server.</dd>
+                                        <dd data-de="Unabhängig von der Cloud: Bilder per Bluetooth oder von deinem eigenen Server.">Independent of the cloud: images via Bluetooth or from your own server.</dd>
                                     </div>
                                     <div class="def-row">
                                         <dt>Original Cloud Firmware</dt>
-                                        <dd data-en-html="As delivered: images come from our app on <a href='https://paperlesspaper.de' target='_blank' rel='noopener noreferrer'>paperlesspaper.de</a>">
-                                            Auslieferungszustand: Bilder kommen über unsere App auf
-                                            <a href="https://paperlesspaper.de" target="_blank" rel="noopener noreferrer">paperlesspaper.de</a>
+                                        <dd data-de-html="Auslieferungszustand: Bilder kommen über unsere App auf <a href='https://paperlesspaper.de' target='_blank' rel='noopener noreferrer'>paperlesspaper.de</a>">
+                                            As delivered: images come from our app on <a href="https://paperlesspaper.de" target="_blank" rel="noopener noreferrer">paperlesspaper.de</a>
                                         </dd>
                                     </div>
                                     <div class="def-row">
-                                        <dt data-en="Custom firmware">Eigene Firmware</dt>
-                                        <dd data-en-html="A <code>firmware.bin</code> you built yourself for the ESP32-C6">
-                                            Eine selbst gebaute
-                                            <code>firmware.bin</code>
-                                            für den ESP32-C6
+                                        <dt data-de="Eigene Firmware">Custom firmware</dt>
+                                        <dd data-de-html="Eine selbst gebaute <code>firmware.bin</code> für den ESP32-C6">
+                                            A <code>firmware.bin</code> you built yourself for the ESP32-C6
                                         </dd>
                                     </div>
                                 </dl>
-                                <p data-en="You can flash in two ways:">Flashen kannst du auf zwei Wegen:</p>
+                                <p data-de="Flashen kannst du auf zwei Wegen:">You can flash in two ways:</p>
                                 <dl class="def-list">
                                     <div class="def-row">
                                         <dt>Bluetooth</dt>
-                                        <dd data-en="Connect the device and tap “Flash”. No cable needed.">Gerät verbinden und auf „Flashen“ tippen. Kein Kabel nötig.</dd>
+                                        <dd data-de="Gerät verbinden und auf „Flashen“ tippen. Kein Kabel nötig.">Connect the device and tap “Flash”. No cable needed.</dd>
                                     </div>
                                     <div class="def-row">
-                                        <dt data-en="USB cable">USB-Kabel</dt>
-                                        <dd data-en="On a PC: connect the device with USB-C, tap “Flash” and briefly press reset when asked. At the end the page reports which firmware started.">Am PC: Gerät per USB-C anschließen, auf „Flashen“ tippen und nach Aufforderung kurz Reset drücken. Am Ende meldet die Seite, welche Firmware gestartet ist.</dd>
+                                        <dt data-de="USB-Kabel">USB cable</dt>
+                                        <dd data-de="Am PC: Gerät per USB-C anschließen, auf „Flashen“ tippen und nach Aufforderung kurz Reset drücken. Am Ende meldet die Seite, welche Firmware gestartet ist.">On a PC: connect the device with USB-C, tap “Flash” and briefly press reset when asked. At the end the page reports which firmware started.</dd>
                                     </div>
                                 </dl>
-                                <p data-en="How can you tell which firmware is running?">Woran erkennst du, welche Firmware läuft?</p>
+                                <p data-de="Woran erkennst du, welche Firmware läuft?">How can you tell which firmware is running?</p>
                                 <dl class="def-list">
                                     <div class="def-row">
-                                        <dt data-en="After flashing">Nach dem Flashen</dt>
-                                        <dd data-en="Over USB the page reports at the end which firmware started. Over Bluetooth the device restarts and is no longer connected afterwards.">Per USB meldet die Seite am Ende, welche Firmware gestartet ist. Per Bluetooth startet das Gerät neu und ist danach nicht mehr verbunden.</dd>
+                                        <dt data-de="Nach dem Flashen">After flashing</dt>
+                                        <dd data-de="Per USB meldet die Seite am Ende, welche Firmware gestartet ist. Per Bluetooth startet das Gerät neu und ist danach nicht mehr verbunden.">Over USB the page reports at the end which firmware started. Over Bluetooth the device restarts and is no longer connected afterwards.</dd>
                                     </div>
                                     <div class="def-row">
-                                        <dt data-en="On the device">Am Gerät</dt>
-                                        <dd data-en="As long as it is not set up, the offline firmware shows “Not set up” on the display. After pressing reset once, Bluetooth is active for 30 seconds.">Die Offline-Firmware zeigt ohne Einrichtung den Hinweis „Not set up“ auf dem Display. Nach einmal Reset ist Bluetooth 30 Sekunden aktiv.</dd>
+                                        <dt data-de="Am Gerät">On the device</dt>
+                                        <dd data-de="Die Offline-Firmware zeigt ohne Einrichtung den Hinweis „Not set up“ auf dem Display. Nach einmal Reset ist Bluetooth 30 Sekunden aktiv.">As long as it is not set up, the offline firmware shows “Not set up” on the display. After pressing reset once, Bluetooth is active for 30 seconds.</dd>
                                     </div>
                                     <div class="def-row">
-                                        <dt data-en="On this page">In dieser Seite</dt>
-                                        <dd data-en="Press reset and connect: the device bar shows the version of the offline firmware. With the cloud firmware, connecting here does not work; it stays reachable through the paperlesspaper app.">Reset drücken und verbinden: Die Geräteleiste zeigt die Version der Offline-Firmware. Mit der Cloud-Firmware klappt das Verbinden hier nicht, sie ist weiter über die paperlesspaper-App erreichbar.</dd>
+                                        <dt data-de="In dieser Seite">On this page</dt>
+                                        <dd data-de="Reset drücken und verbinden: Die Geräteleiste zeigt die Version der Offline-Firmware. Mit der Cloud-Firmware klappt das Verbinden hier nicht, sie ist weiter über die paperlesspaper-App erreichbar.">Press reset and connect: the device bar shows the version of the offline firmware. With the cloud firmware, connecting here does not work; it stays reachable through the paperlesspaper app.</dd>
                                     </div>
                                 </dl>
-                                <p class="callout callout-info" data-en-html="<span class='callout-caption'>Stable and preview</span> The version button next to the title switches to the preview. It contains the latest changes to the interface and the firmware, which are still being tested.">
-                                    <span class="callout-caption">Stabil und Vorschau</span>
-                                    Über den Versions-Knopf neben dem Titel wechselst du zur Vorschau. Sie enthält die neuesten Änderungen an Oberfläche und Firmware, die noch getestet werden.
+                                <p class="callout callout-info" data-de-html="<span class='callout-caption'>Stabil und Vorschau</span> Über den Versions-Knopf neben dem Titel wechselst du zur Vorschau. Sie enthält die neuesten Änderungen an Oberfläche und Firmware, die noch getestet werden.">
+                                    <span class="callout-caption">Stable and preview</span> The version button next to the title switches to the preview. It contains the latest changes to the interface and the firmware, which are still being tested.
                                 </p>
                             </div>
                         </div>
@@ -904,39 +873,38 @@
 
                 <div class="collapsible" data-collapsible>
                     <button type="button" class="collapsible-head" aria-expanded="false" aria-controls="helpCerts">
-                        <span data-en="🔐 Back up certificates">🔐 Zertifikate sichern</span>
+                        <span data-de="🔐 Zertifikate sichern">🔐 Back up certificates</span>
                         <span class="collapsible-icon" aria-hidden="true">▲</span>
                     </button>
                     <div class="collapsible-body" id="helpCerts">
                         <div class="collapsible-inner">
                             <div class="collapsible-content prose">
-                                <p data-en="The cloud firmware needs certificates that are stored only on your device. Back them up before you switch firmware.">Die Cloud-Firmware braucht Zertifikate, die nur auf deinem Gerät gespeichert sind. Sichere sie, bevor du die Firmware wechselst.</p>
+                                <p data-de="Die Cloud-Firmware braucht Zertifikate, die nur auf deinem Gerät gespeichert sind. Sichere sie, bevor du die Firmware wechselst.">The cloud firmware needs certificates that are stored only on your device. Back them up before you switch firmware.</p>
                                 <ol class="step-list">
                                     <li class="step-item">
                                         <span class="step-num">1</span>
                                         <div>
-                                            <strong data-en="Under “Firmware”, choose the connection “USB cable (COM)”">Unter „Firmware“ den Verbindungsweg „USB-Kabel (COM)“ wählen</strong>
-                                            <span class="step-desc" data-en="Connect the device with USB-C. After you start, the page asks you to briefly press reset.">Gerät per USB-C anschließen. Nach dem Start fordert dich die Seite auf, kurz Reset zu drücken.</span>
+                                            <strong data-de="Unter „Firmware“ den Verbindungsweg „USB-Kabel (COM)“ wählen">Under “Firmware”, choose the connection “USB cable (COM)”</strong>
+                                            <span class="step-desc" data-de="Gerät per USB-C anschließen. Nach dem Start fordert dich die Seite auf, kurz Reset zu drücken.">Connect the device with USB-C. After you start, the page asks you to briefly press reset.</span>
                                         </div>
                                     </li>
                                     <li class="step-item">
                                         <span class="step-num">2</span>
                                         <div>
-                                            <strong data-en="“Back up certificates”">„Zertifikate sichern“</strong>
-                                            <span class="step-desc" data-en="Saves the certificates as a .bin file on your PC.">Speichert die Zertifikate als .bin-Datei auf deinem PC.</span>
+                                            <strong data-de="„Zertifikate sichern“">“Back up certificates”</strong>
+                                            <span class="step-desc" data-de="Speichert die Zertifikate als .bin-Datei auf deinem PC.">Saves the certificates as a .bin file on your PC.</span>
                                         </div>
                                     </li>
                                     <li class="step-item">
                                         <span class="step-num">3</span>
                                         <div>
-                                            <strong data-en="If needed: “Restore certificates”">Bei Bedarf: „Zertifikate wiederherstellen“</strong>
-                                            <span class="step-desc" data-en="Writes a backup, or a file from support, back to the device.">Überträgt ein Backup oder eine Datei vom Support zurück auf das Gerät.</span>
+                                            <strong data-de="Bei Bedarf: „Zertifikate wiederherstellen“">If needed: “Restore certificates”</strong>
+                                            <span class="step-desc" data-de="Überträgt ein Backup oder eine Datei vom Support zurück auf das Gerät.">Writes a backup, or a file from support, back to the device.</span>
                                         </div>
                                     </li>
                                 </ol>
-                                <p class="callout callout-warn" data-en-html="<span class='callout-caption'>Important</span> Without certificates the device can no longer connect to the cloud. Replacements are only available from our support.">
-                                    <span class="callout-caption">Wichtig</span>
-                                    Ohne Zertifikate kann sich das Gerät nicht mehr mit der Cloud verbinden. Ersatz gibt es nur über unseren Support.
+                                <p class="callout callout-warn" data-de-html="<span class='callout-caption'>Wichtig</span> Ohne Zertifikate kann sich das Gerät nicht mehr mit der Cloud verbinden. Ersatz gibt es nur über unseren Support.">
+                                    <span class="callout-caption">Important</span> Without certificates the device can no longer connect to the cloud. Replacements are only available from our support.
                                 </p>
                             </div>
                         </div>
@@ -945,41 +913,39 @@
 
                 <div class="collapsible" data-collapsible>
                     <button type="button" class="collapsible-head" aria-expanded="false" aria-controls="helpUsb">
-                        <span data-en="🔌 USB: troubleshooting">🔌 USB: Probleme beheben</span>
+                        <span data-de="🔌 USB: Probleme beheben">🔌 USB: troubleshooting</span>
                         <span class="collapsible-icon" aria-hidden="true">▲</span>
                     </button>
                     <div class="collapsible-body" id="helpUsb">
                         <div class="collapsible-inner">
                             <div class="collapsible-content prose">
-                                <p data-en="Usually the USB-C cable and a short press on reset are enough; the cover stays on.">Normalerweise genügt das USB-C-Kabel und ein kurzer Druck auf Reset, die Abdeckung bleibt dran.</p>
-                                <p data-en="Flashing does not start?">Das Flashen startet nicht?</p>
+                                <p data-de="Normalerweise genügt das USB-C-Kabel und ein kurzer Druck auf Reset, die Abdeckung bleibt dran.">Usually the USB-C cable and a short press on reset are enough; the cover stays on.</p>
+                                <p data-de="Das Flashen startet nicht?">Flashing does not start?</p>
                                 <dl class="def-list">
                                     <div class="def-row">
-                                        <dt data-en="Bootloader by hand">Bootloader von Hand</dt>
-                                        <dd data-en="If the e-paper does not switch to the bootloader even after pressing reset, for example with older firmware or when the firmware no longer starts: carefully remove the wooden cover, hold the small button, briefly press reset, release the small button. Then start again.">Wechselt das E-Paper auch nach dem Druck auf Reset nicht in den Bootloader, etwa mit älterer Firmware oder wenn die Firmware nicht mehr startet: Holzabdeckung vorsichtig abnehmen, kleinen Knopf halten, Reset kurz drücken, kleinen Knopf loslassen. Danach den Vorgang erneut starten.</dd>
+                                        <dt data-de="Bootloader von Hand">Bootloader by hand</dt>
+                                        <dd data-de="Wechselt das E-Paper auch nach dem Druck auf Reset nicht in den Bootloader, etwa mit älterer Firmware oder wenn die Firmware nicht mehr startet: Holzabdeckung vorsichtig abnehmen, kleinen Knopf halten, Reset kurz drücken, kleinen Knopf loslassen. Danach den Vorgang erneut starten.">If the e-paper does not switch to the bootloader even after pressing reset, for example with older firmware or when the firmware no longer starts: carefully remove the wooden cover, hold the small button, briefly press reset, release the small button. Then start again.</dd>
                                     </div>
                                 </dl>
-                                <p data-en="The e-paper is missing from the list of serial ports? Then your PC does not recognize its USB connection.">Das E-Paper fehlt in der Liste der seriellen Anschlüsse? Dann erkennt dein PC seinen USB-Anschluss nicht.</p>
+                                <p data-de="Das E-Paper fehlt in der Liste der seriellen Anschlüsse? Dann erkennt dein PC seinen USB-Anschluss nicht.">The e-paper is missing from the list of serial ports? Then your PC does not recognize its USB connection.</p>
                                 <dl class="def-list">
                                     <div class="def-row">
-                                        <dt data-en="Driver (Windows)">Treiber (Windows)</dt>
-                                        <dd data-en-html="Without the driver, the Device Manager lists the e-paper under “Other devices” as “CP2102N USB to UART Bridge Controller”. Download the “CP210x Universal Windows Driver” from <a href='https://www.silabs.com/developers/usb-to-uart-bridge-vcp-drivers?tab=downloads' target='_blank' rel='noopener noreferrer'>Silicon Labs ↗</a>, unpack it and choose “Install” from the context menu of “silabser.inf”. The e-paper is then listed under “Ports (COM &amp; LPT)”.">
-                                            Im Geräte-Manager steht das E-Paper ohne Treiber unter „Andere Geräte“ als „CP2102N USB to UART Bridge Controller“. Lade den „CP210x Universal Windows Driver“ bei
-                                            <a href="https://www.silabs.com/developers/usb-to-uart-bridge-vcp-drivers?tab=downloads" target="_blank" rel="noopener noreferrer">Silicon Labs ↗</a>
-                                            herunter, entpacke ihn und wähle per Rechtsklick auf „silabser.inf“ den Punkt „Installieren“. Danach steht das E-Paper unter „Anschlüsse (COM &amp; LPT)“.
+                                        <dt data-de="Treiber (Windows)">Driver (Windows)</dt>
+                                        <dd data-de-html="Im Geräte-Manager steht das E-Paper ohne Treiber unter „Andere Geräte“ als „CP2102N USB to UART Bridge Controller“. Lade den „CP210x Universal Windows Driver“ bei <a href='https://www.silabs.com/developers/usb-to-uart-bridge-vcp-drivers?tab=downloads' target='_blank' rel='noopener noreferrer'>Silicon Labs ↗</a> herunter, entpacke ihn und wähle per Rechtsklick auf „silabser.inf“ den Punkt „Installieren“. Danach steht das E-Paper unter „Anschlüsse (COM &amp; LPT)“.">
+                                            Without the driver, the Device Manager lists the e-paper under “Other devices” as “CP2102N USB to UART Bridge Controller”. Download the “CP210x Universal Windows Driver” from <a href="https://www.silabs.com/developers/usb-to-uart-bridge-vcp-drivers?tab=downloads" target="_blank" rel="noopener noreferrer">Silicon Labs ↗</a>, unpack it and choose “Install” from the context menu of “silabser.inf”. The e-paper is then listed under “Ports (COM & LPT)”.
                                         </dd>
                                     </div>
                                     <div class="def-row">
                                         <dt>macOS, Linux</dt>
-                                        <dd data-en="The driver is usually part of the system already.">Der Treiber ist in der Regel schon im System enthalten.</dd>
+                                        <dd data-de="Der Treiber ist in der Regel schon im System enthalten.">The driver is usually part of the system already.</dd>
                                     </div>
                                     <div class="def-row">
-                                        <dt data-en="Cable">Kabel</dt>
-                                        <dd data-en="Some USB-C cables only charge. Use a cable with data lines and plug it directly into the PC.">Manche USB-C-Kabel laden nur. Nimm ein Kabel mit Datenleitungen und stecke es direkt am PC an.</dd>
+                                        <dt data-de="Kabel">Cable</dt>
+                                        <dd data-de="Manche USB-C-Kabel laden nur. Nimm ein Kabel mit Datenleitungen und stecke es direkt am PC an.">Some USB-C cables only charge. Use a cable with data lines and plug it directly into the PC.</dd>
                                     </div>
                                     <div class="def-row">
-                                        <dt data-en="Check USB">USB prüfen</dt>
-                                        <dd data-en="If you close the list without choosing a port, the page offers “Check USB”. If the e-paper appears there, it is connected and only the driver is missing.">Schließt du die Liste ohne Auswahl, bietet die Seite „USB prüfen“ an. Erscheint das E-Paper dort, ist es angeschlossen und nur der Treiber fehlt.</dd>
+                                        <dt data-de="USB prüfen">Check USB</dt>
+                                        <dd data-de="Schließt du die Liste ohne Auswahl, bietet die Seite „USB prüfen“ an. Erscheint das E-Paper dort, ist es angeschlossen und nur der Treiber fehlt.">If you close the list without choosing a port, the page offers “Check USB”. If the e-paper appears there, it is connected and only the driver is missing.</dd>
                                     </div>
                                 </dl>
                             </div>
@@ -988,9 +954,8 @@
                 </div>
 
                 <p class="field-hint mono bleed-pad" id="buildInfo" hidden></p>
-                <p class="field-hint bleed-pad" data-en-html="Technical details about the offline firmware are in the <a href='https://github.com/paperlesspaper/paperlesspaper-firmware-offline' target='_blank' rel='noopener noreferrer'>README on GitHub ↗</a>">
-                    Technische Details zur Offline-Firmware stehen in der
-                    <a href="https://github.com/paperlesspaper/paperlesspaper-firmware-offline" target="_blank" rel="noopener noreferrer">README auf GitHub ↗</a>
+                <p class="field-hint bleed-pad" data-de-html="Technische Details zur Offline-Firmware stehen in der <a href='https://github.com/paperlesspaper/paperlesspaper-firmware-offline' target='_blank' rel='noopener noreferrer'>README auf GitHub ↗</a>">
+                    Technical details about the offline firmware are in the <a href="https://github.com/paperlesspaper/paperlesspaper-firmware-offline" target="_blank" rel="noopener noreferrer">README on GitHub ↗</a>
                 </p>
             </div>
         </section>
@@ -1001,12 +966,12 @@
     <!-- Generic alert / confirmation -->
     <dialog id="messageDialog" class="modal" aria-labelledby="messageTitle">
         <form method="dialog" class="modal-body">
-            <h3 id="messageTitle">Hinweis</h3>
+            <h3 id="messageTitle">Note</h3>
             <p class="modal-text" id="messageText"></p>
             <div class="message-box" id="messageDetail" hidden></div>
             <p class="modal-text" id="messageLink" hidden><a href="#" target="_blank" rel="noopener noreferrer"></a></p>
             <div class="modal-actions">
-                <button type="submit" value="cancel" id="messageCancel" class="btn-neu">Abbrechen</button>
+                <button type="submit" value="cancel" id="messageCancel" class="btn-neu">Cancel</button>
                 <button type="submit" value="ok" id="messageOk" class="btn-neu btn-neu-primary btn-grow">OK</button>
             </div>
         </form>
@@ -1015,14 +980,14 @@
     <!-- JSON settings preview -->
     <dialog id="jsonPreviewModal" class="modal modal-wide" aria-labelledby="jsonPreviewTitle">
         <div class="modal-body">
-            <h3 id="jsonPreviewTitle" data-en="JSON settings preview">JSON-Settings Vorschau</h3>
-            <p class="modal-text" data-en="These values were loaded from the settings URL. “Apply” enters them and saves them on the device.">Diese Werte wurden von der Settings-URL geladen. „Übernehmen“ trägt sie ein und speichert sie auf dem Gerät.</p>
+            <h3 id="jsonPreviewTitle" data-de="JSON-Settings Vorschau">JSON settings preview</h3>
+            <p class="modal-text" data-de="Diese Werte wurden von der Settings-URL geladen. „Übernehmen“ trägt sie ein und speichert sie auf dem Gerät.">These values were loaded from the settings URL. “Apply” enters them and saves them on the device.</p>
             <div class="message-box">
                 <pre id="jsonPreviewContent" class="terminal" tabindex="0"></pre>
             </div>
             <div class="modal-actions">
-                <button type="button" id="btnCancelJson" class="btn-neu" data-en="Cancel">Abbrechen</button>
-                <button type="button" id="btnApplyJson" class="btn-neu btn-neu-signal btn-grow" data-en="Apply &amp; save">Übernehmen &amp; speichern</button>
+                <button type="button" id="btnCancelJson" class="btn-neu" data-de="Abbrechen">Cancel</button>
+                <button type="button" id="btnApplyJson" class="btn-neu btn-neu-signal btn-grow" data-de="Übernehmen &amp; speichern">Apply &amp; save</button>
             </div>
         </div>
     </dialog>
@@ -1030,18 +995,18 @@
     <!-- Offline firmware -->
     <dialog id="otaOfflineDialog" class="modal" aria-labelledby="otaOfflineTitle">
         <div class="modal-body">
-            <h3 id="otaOfflineTitle" data-en="Flash offline firmware">Offline Firmware flashen</h3>
-            <p class="modal-text" data-en="Choose your device to flash the latest offline firmware.">Wähle dein Gerät aus, um die neueste Offline-Firmware zu flashen.</p>
+            <h3 id="otaOfflineTitle" data-de="Offline Firmware flashen">Flash offline firmware</h3>
+            <p class="modal-text" data-de="Wähle dein Gerät aus, um die neueste Offline-Firmware zu flashen.">Choose your device to flash the latest offline firmware.</p>
             <div class="field">
-                <label class="form-label" for="offlineOtaDeviceSelect" data-en="Device (display size)">Gerät (Displaygröße)</label>
+                <label class="form-label" for="offlineOtaDeviceSelect" data-de="Gerät (Displaygröße)">Device (display size)</label>
                 <select id="offlineOtaDeviceSelect" class="neu-select">
-                    <option value="epd7" data-en="7.3 inch (paper 7)">7.3 Zoll (paper 7)</option>
-                    <option value="epd13" data-en="13.3 inch (paper L)">13.3 Zoll (paper L)</option>
+                    <option value="epd7" data-de="7.3 Zoll (paper 7)">7.3 inch (paper 7)</option>
+                    <option value="epd13" data-de="13.3 Zoll (paper L)">13.3 inch (paper L)</option>
                 </select>
             </div>
             <div class="modal-actions">
-                <button type="button" id="btnCancelOfflineOta" class="btn-neu" data-en="Cancel">Abbrechen</button>
-                <button type="button" id="btnConfirmOfflineOta" class="btn-neu btn-neu-signal btn-grow" data-en="Start flashing">Flashen starten</button>
+                <button type="button" id="btnCancelOfflineOta" class="btn-neu" data-de="Abbrechen">Cancel</button>
+                <button type="button" id="btnConfirmOfflineOta" class="btn-neu btn-neu-signal btn-grow" data-de="Flashen starten">Start flashing</button>
             </div>
         </div>
     </dialog>
@@ -1050,9 +1015,9 @@
     <dialog id="otaDialog" class="modal" aria-labelledby="otaTitle">
         <div class="modal-body">
             <h3 id="otaTitle">Original Cloud Firmware</h3>
-            <p class="modal-text" data-en="Choose the matching firmware for your device.">Wähle die passende Firmware für dein Gerät.</p>
+            <p class="modal-text" data-de="Wähle die passende Firmware für dein Gerät.">Choose the matching firmware for your device.</p>
             <div class="field">
-                <label class="form-label" for="otaDeviceSelect" data-en="Device type">Gerätetyp</label>
+                <label class="form-label" for="otaDeviceSelect" data-de="Gerätetyp">Device type</label>
                 <select id="otaDeviceSelect" class="neu-select">
                     <option value="epd7">7.3" Paper 7 (epd7)</option>
                     <option value="epd13">13.3" Paper L (epd13)</option>
@@ -1060,13 +1025,13 @@
             </div>
             <div class="kv-list">
                 <div class="kv-row">
-                    <span class="kv-key" data-en="Version found">Gefundene Version</span>
-                    <span class="kv-val" id="otaVersion">wird geladen…</span>
+                    <span class="kv-key" data-de="Gefundene Version">Version found</span>
+                    <span class="kv-val" id="otaVersion">loading…</span>
                 </div>
             </div>
             <div class="modal-actions">
-                <button type="button" id="btnCancelOta" class="btn-neu" data-en="Cancel">Abbrechen</button>
-                <button type="button" id="btnConfirmOta" class="btn-neu btn-neu-signal btn-grow" disabled data-en="Start update">Update starten</button>
+                <button type="button" id="btnCancelOta" class="btn-neu" data-de="Abbrechen">Cancel</button>
+                <button type="button" id="btnConfirmOta" class="btn-neu btn-neu-signal btn-grow" disabled data-de="Update starten">Start update</button>
             </div>
         </div>
     </dialog>
@@ -1074,29 +1039,28 @@
     <!-- USB flash confirmation -->
     <dialog id="usbFlashDialog" class="modal" aria-labelledby="usbFlashTitle">
         <div class="modal-body">
-            <h3 id="usbFlashTitle">USB-Flashing vorbereitet</h3>
-            <p class="modal-text" id="usbFlashDescription">Datei bereit zum Flashen über USB.</p>
+            <h3 id="usbFlashTitle">USB flashing prepared</h3>
+            <p class="modal-text" id="usbFlashDescription">File ready to flash over USB.</p>
             <div class="kv-list">
                 <div class="kv-row">
-                    <span class="kv-key" data-en="File">Datei</span>
+                    <span class="kv-key" data-de="Datei">File</span>
                     <span class="kv-val" id="usbFlashFileName">-</span>
                 </div>
                 <div class="kv-row">
-                    <span class="kv-key" data-en="Size">Größe</span>
+                    <span class="kv-key" data-de="Größe">Size</span>
                     <span class="kv-val" id="usbFlashFileSize">-</span>
                 </div>
                 <div class="kv-row">
-                    <span class="kv-key" data-en="Target address">Ziel-Adresse</span>
+                    <span class="kv-key" data-de="Ziel-Adresse">Target address</span>
                     <span class="kv-val" id="usbFlashTargetAddress">-</span>
                 </div>
             </div>
-            <p class="callout callout-warn" data-en-html="<span class='callout-caption'>🔌 Please note</span> Connect the e-paper with a USB cable. After you start, the page asks you to briefly press reset.">
-                <span class="callout-caption">🔌 Bitte beachten</span>
-                Verbinde das E-Paper per USB-Kabel. Nach dem Start fordert dich die Seite auf, kurz Reset zu drücken.
+            <p class="callout callout-warn" data-de-html="<span class='callout-caption'>🔌 Bitte beachten</span> Verbinde das E-Paper per USB-Kabel. Nach dem Start fordert dich die Seite auf, kurz Reset zu drücken.">
+                <span class="callout-caption">🔌 Please note</span> Connect the e-paper with a USB cable. After you start, the page asks you to briefly press reset.
             </p>
             <div class="modal-actions">
-                <button type="button" id="btnCancelUsbFlash" class="btn-neu" data-en="Cancel">Abbrechen</button>
-                <button type="button" id="btnConfirmUsbFlash" class="btn-neu btn-neu-signal btn-grow" data-en="Choose port &amp; flash">Port wählen &amp; flashen</button>
+                <button type="button" id="btnCancelUsbFlash" class="btn-neu" data-de="Abbrechen">Cancel</button>
+                <button type="button" id="btnConfirmUsbFlash" class="btn-neu btn-neu-signal btn-grow" data-de="Port wählen &amp; flashen">Choose port &amp; flash</button>
             </div>
         </div>
     </dialog>
@@ -1104,33 +1068,32 @@
     <!-- USB SPIFFS backup confirmation -->
     <dialog id="usbBackupDialog" class="modal" aria-labelledby="usbBackupTitle">
         <div class="modal-body">
-            <h3 id="usbBackupTitle" data-en="Certificate backup (SPIFFS)">Zertifikat-Backup (SPIFFS)</h3>
-            <p class="modal-text" data-en="Reads the device-specific certificates from the SPIFFS partition of your display and saves them as a backup file (.bin) on your PC.">Liest die gerätespezifischen Zertifikate aus der SPIFFS-Partition deines Displays aus und speichert sie als Backup-Datei (.bin) auf deinem PC.</p>
+            <h3 id="usbBackupTitle" data-de="Zertifikat-Backup (SPIFFS)">Certificate backup (SPIFFS)</h3>
+            <p class="modal-text" data-de="Liest die gerätespezifischen Zertifikate aus der SPIFFS-Partition deines Displays aus und speichert sie als Backup-Datei (.bin) auf deinem PC.">Reads the device-specific certificates from the SPIFFS partition of your display and saves them as a backup file (.bin) on your PC.</p>
             <div class="kv-list">
                 <div class="kv-row">
                     <span class="kv-key">Partition</span>
                     <span class="kv-val">SPIFFS</span>
                 </div>
                 <div class="kv-row">
-                    <span class="kv-key" data-en="Flash address">Flash-Adresse</span>
+                    <span class="kv-key" data-de="Flash-Adresse">Flash address</span>
                     <span class="kv-val">0x3B0000</span>
                 </div>
                 <div class="kv-row">
-                    <span class="kv-key" data-en="Size">Größe</span>
+                    <span class="kv-key" data-de="Größe">Size</span>
                     <span class="kv-val">256 KB (0x40000)</span>
                 </div>
                 <div class="kv-row">
-                    <span class="kv-key" data-en="Purpose">Zweck</span>
-                    <span class="kv-val" data-en="AWS IoT authentication">AWS-IoT-Authentifizierung</span>
+                    <span class="kv-key" data-de="Zweck">Purpose</span>
+                    <span class="kv-val" data-de="AWS-IoT-Authentifizierung">AWS IoT authentication</span>
                 </div>
             </div>
-            <p class="callout callout-warn" data-en-html="<span class='callout-caption'>🔌 Please note</span> Connect the e-paper with a USB cable. After you start, the page asks you to briefly press reset.">
-                <span class="callout-caption">🔌 Bitte beachten</span>
-                Verbinde das E-Paper per USB-Kabel. Nach dem Start fordert dich die Seite auf, kurz Reset zu drücken.
+            <p class="callout callout-warn" data-de-html="<span class='callout-caption'>🔌 Bitte beachten</span> Verbinde das E-Paper per USB-Kabel. Nach dem Start fordert dich die Seite auf, kurz Reset zu drücken.">
+                <span class="callout-caption">🔌 Please note</span> Connect the e-paper with a USB cable. After you start, the page asks you to briefly press reset.
             </p>
             <div class="modal-actions">
-                <button type="button" id="btnCancelUsbBackup" class="btn-neu" data-en="Cancel">Abbrechen</button>
-                <button type="button" id="btnConfirmUsbBackup" class="btn-neu btn-neu-signal btn-grow" data-en="Choose port &amp; back up">Port wählen &amp; sichern</button>
+                <button type="button" id="btnCancelUsbBackup" class="btn-neu" data-de="Abbrechen">Cancel</button>
+                <button type="button" id="btnConfirmUsbBackup" class="btn-neu btn-neu-signal btn-grow" data-de="Port wählen &amp; sichern">Choose port &amp; back up</button>
             </div>
         </div>
     </dialog>
@@ -1138,13 +1101,13 @@
     <!-- "Senden" without a connection: how to connect, then connect and send in one go -->
     <dialog id="connectDialog" class="modal" aria-labelledby="connectDialogTitle">
         <div class="modal-body">
-            <h3 id="connectDialogTitle" data-en="No device connected">Kein Gerät verbunden</h3>
-            <p class="modal-text" data-en="To send, the e-paper is connected via Bluetooth. As soon as the connection is up, the transfer starts by itself.">Zum Senden wird das E-Paper per Bluetooth verbunden. Sobald die Verbindung steht, startet die Übertragung von selbst.</p>
+            <h3 id="connectDialogTitle" data-de="Kein Gerät verbunden">No device connected</h3>
+            <p class="modal-text" data-de="Zum Senden wird das E-Paper per Bluetooth verbunden. Sobald die Verbindung steht, startet die Übertragung von selbst.">To send, the e-paper is connected via Bluetooth. As soon as the connection is up, the transfer starts by itself.</p>
             <!-- the same steps as in the device view, copied from there by app.js -->
             <div id="connectDialogSteps"></div>
             <div class="modal-actions">
-                <button type="button" id="btnCancelConnectDialog" class="btn-neu" data-en="Cancel">Abbrechen</button>
-                <button type="button" id="btnConnectAndSend" class="btn-neu btn-neu-signal btn-grow" data-en="Connect to e-paper">Mit E-Paper verbinden</button>
+                <button type="button" id="btnCancelConnectDialog" class="btn-neu" data-de="Abbrechen">Cancel</button>
+                <button type="button" id="btnConnectAndSend" class="btn-neu btn-neu-signal btn-grow" data-de="Mit E-Paper verbinden">Connect to e-paper</button>
             </div>
         </div>
     </dialog>
@@ -1152,25 +1115,24 @@
     <!-- Version switch: stable (main) / preview (dev) -->
     <dialog id="versionDialog" class="modal" aria-labelledby="versionTitle">
         <div class="modal-body">
-            <h3 id="versionTitle" data-en="Choose version">Version wählen</h3>
-            <p class="modal-text" data-en="The web interface and the offline firmware belong together: each version shows its own interface and flashes the firmware of the same state.">Web-Oberfläche und Offline-Firmware gehören zusammen: Jede Version zeigt ihre eigene Oberfläche und flasht die Firmware desselben Stands.</p>
+            <h3 id="versionTitle" data-de="Version wählen">Choose version</h3>
+            <p class="modal-text" data-de="Web-Oberfläche und Offline-Firmware gehören zusammen: Jede Version zeigt ihre eigene Oberfläche und flasht die Firmware desselben Stands.">The web interface and the offline firmware belong together: each version shows its own interface and flashes the firmware of the same state.</p>
             <div class="choice-grid">
                 <button type="button" class="btn-neu btn-choice" id="btnChannelMain" aria-pressed="false">
-                    <span class="choice-title" data-en="Stable">Stabil</span>
+                    <span class="choice-title" data-de="Stabil">Stable</span>
                     <span class="choice-sub" id="channelMainInfo">main</span>
                 </button>
                 <button type="button" class="btn-neu btn-choice" id="btnChannelDev" aria-pressed="false">
-                    <span class="choice-title" data-en="Preview">Vorschau</span>
+                    <span class="choice-title" data-de="Vorschau">Preview</span>
                     <span class="choice-sub" id="channelDevInfo">dev</span>
                 </button>
             </div>
-            <p class="callout callout-warn" data-en-html="<span class='callout-caption'>🧪 Preview (dev)</span> Contains the latest changes to the interface and the firmware. They are still being tested and may contain bugs.">
-                <span class="callout-caption">🧪 Vorschau (dev)</span>
-                Enthält die neuesten Änderungen an Oberfläche und Firmware. Sie werden noch getestet und können Fehler enthalten.
+            <p class="callout callout-warn" data-de-html="<span class='callout-caption'>🧪 Vorschau (dev)</span> Enthält die neuesten Änderungen an Oberfläche und Firmware. Sie werden noch getestet und können Fehler enthalten.">
+                <span class="callout-caption">🧪 Preview (dev)</span> Contains the latest changes to the interface and the firmware. They are still being tested and may contain bugs.
             </p>
             <p class="field-hint" id="versionSwitchNote" hidden></p>
             <div class="modal-actions">
-                <button type="button" id="btnCloseVersion" class="btn-neu" data-en="Close">Schließen</button>
+                <button type="button" id="btnCloseVersion" class="btn-neu" data-de="Schließen">Close</button>
             </div>
         </div>
     </dialog>
@@ -1180,17 +1142,17 @@
         <div class="transfer-box">
             <div class="spinner" id="transferSpinner" aria-hidden="true"></div>
             <span class="status-led led-xl state-3" id="transferResultLed" aria-hidden="true" hidden></span>
-            <h2 class="transfer-title" id="transferTitle">Übertragung läuft</h2>
-            <p class="transfer-sub" id="transferText">Bitte warten…</p>
+            <h2 class="transfer-title" id="transferTitle">Transfer in progress</h2>
+            <p class="transfer-sub" id="transferText">Please wait…</p>
             <div class="hero-progress" id="transferProgress">
                 <div class="hero-progress-track">
                     <div class="hero-progress-fill indeterminate" id="transferFill"></div>
                 </div>
                 <span class="hero-progress-pct" id="transferPct">…</span>
             </div>
-            <p class="callout callout-warn transfer-warn" id="transferWarn" data-en="Do not close the page · Do not disconnect the device">Seite nicht schließen · Gerät nicht trennen</p>
+            <p class="callout callout-warn transfer-warn" id="transferWarn" data-de="Seite nicht schließen · Gerät nicht trennen">Do not close the page · Do not disconnect the device</p>
             <div class="transfer-actions">
-                <button type="button" id="btnTransferAbort" class="btn-neu btn-neu-danger-text" hidden data-en="Cancel">Abbrechen</button>
+                <button type="button" id="btnTransferAbort" class="btn-neu btn-neu-danger-text" hidden data-de="Abbrechen">Cancel</button>
                 <button type="button" id="btnTransferOk" class="btn-neu btn-neu-primary" hidden>OK</button>
             </div>
         </div>

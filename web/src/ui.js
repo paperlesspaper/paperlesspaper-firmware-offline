@@ -358,10 +358,10 @@ export function formatDuration(totalSeconds) {
   const hours = Math.floor((s % 86400) / 3600);
   const minutes = Math.floor((s % 3600) / 60);
   const seconds = s % 60;
-  if (days) parts.push(tr(`${days} ${days === 1 ? "Tag" : "Tage"}`, `${days} ${days === 1 ? "day" : "days"}`));
-  if (hours) parts.push(tr(`${hours} Std.`, `${hours} h`));
-  if (minutes) parts.push(tr(`${minutes} Min.`, `${minutes} min`));
-  if (seconds && !days) parts.push(tr(`${seconds} Sek.`, `${seconds} s`));
+  if (days) parts.push(tr(`${days} ${days === 1 ? "day" : "days"}`, `${days} ${days === 1 ? "Tag" : "Tage"}`));
+  if (hours) parts.push(tr(`${hours} h`, `${hours} Std.`));
+  if (minutes) parts.push(tr(`${minutes} min`, `${minutes} Min.`));
+  if (seconds && !days) parts.push(tr(`${seconds} s`, `${seconds} Sek.`));
   return parts.join(" ");
 }
 

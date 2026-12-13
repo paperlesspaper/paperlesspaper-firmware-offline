@@ -1,8 +1,8 @@
-"""The English texts in web/src/index.html must be usable by web/src/i18n.js.
+"""The German texts in web/src/index.html must be usable by web/src/i18n.js.
 
-    data-en="…"             replaces the text of the element: it must not hold other elements
-    data-en-html="…"        replaces the markup inside: no ids in it, the code looks those up once
-    data-en-<attribute>="…" needs the attribute it translates
+    data-de="…"             replaces the text of the element: it must not hold other elements
+    data-de-html="…"        replaces the markup inside: no ids in it, the code looks those up once
+    data-de-<attribute>="…" needs the attribute it translates
 
 Only files are read here: no browser.
 """
@@ -54,42 +54,42 @@ def describe(element):
     return f'<{element["tag"]}> in line {element["line"]} of web/src/index.html'
 
 
-def test_page_has_english_texts():
-    assert any("data-en" in e["attrs"] for e in elements())
+def test_page_has_german_texts():
+    assert any("data-de" in e["attrs"] for e in elements())
 
 
 def test_plain_text_translations_hold_no_elements():
-    """data-en replaces textContent: child elements (icons, chips) would be lost."""
-    wrong = [describe(e) for e in elements() if "data-en" in e["attrs"] and e["children"]]
-    assert not wrong, "data-en on elements with child elements (wrap the text in a <span data-en> or use data-en-html): " + ", ".join(wrong)
+    """data-de replaces textContent: child elements (icons, chips) would be lost."""
+    wrong = [describe(e) for e in elements() if "data-de" in e["attrs"] and e["children"]]
+    assert not wrong, "data-de on elements with child elements (wrap the text in a <span data-de> or use data-de-html): " + ", ".join(wrong)
 
 
 def test_markup_translations_hold_no_ids():
-    """data-en-html replaces the markup: an element the code found by its id would be replaced by a copy."""
+    """data-de-html replaces the markup: an element the code found by its id would be replaced by a copy."""
     wrong = []
     for e in elements():
-        html = e["attrs"].get("data-en-html")
+        html = e["attrs"].get("data-de-html")
         if html is None:
             continue
         inner = Elements()
         inner.feed(html)
         if any("id" in child["attrs"] for child in inner.elements):
             wrong.append(describe(e))
-    assert not wrong, "ids inside data-en-html: " + ", ".join(wrong)
+    assert not wrong, "ids inside data-de-html: " + ", ".join(wrong)
 
 
 def test_attribute_translations_have_their_attribute():
     wrong = []
     for e in elements():
         for name in TRANSLATED_ATTRIBUTES:
-            if f"data-en-{name}" in e["attrs"] and name not in e["attrs"]:
-                wrong.append(f"{describe(e)}: data-en-{name} without {name}")
+            if f"data-de-{name}" in e["attrs"] and name not in e["attrs"]:
+                wrong.append(f"{describe(e)}: data-de-{name} without {name}")
         for key in e["attrs"]:
-            if key.startswith("data-en-") and key not in ("data-en-html",) and key[len("data-en-"):] not in TRANSLATED_ATTRIBUTES:
+            if key.startswith("data-de-") and key not in ("data-de-html",) and key[len("data-de-"):] not in TRANSLATED_ATTRIBUTES:
                 wrong.append(f"{describe(e)}: {key} is not translated by i18n.js")
     assert not wrong, "; ".join(wrong)
 
 
 def test_no_empty_translations():
-    wrong = [describe(e) for e in elements() for key, value in e["attrs"].items() if key.startswith("data-en") and not (value or "").strip()]
-    assert not wrong, "empty English texts: " + ", ".join(wrong)
+    wrong = [describe(e) for e in elements() for key, value in e["attrs"].items() if key.startswith("data-de") and not (value or "").strip()]
+    assert not wrong, "empty German texts: " + ", ".join(wrong)
