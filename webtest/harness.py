@@ -115,10 +115,13 @@ class Site:
 
 
 class WebApp:
-    def __init__(self, site, backend=None, bluetooth=True, headless=None):
+    def __init__(self, site, backend=None, bluetooth=True, headless=None, locale="de-DE"):
         self.site = site
         self.backend = backend
         self.bluetooth = bluetooth
+        # The page follows the language of the browser. The tests read German texts, so the
+        # browser asks for German unless a test says otherwise.
+        self.locale = locale
         self.headless = os.environ.get("WEBTEST_HEADED", "") == "" if headless is None else headless
         self.console_errors = []
         self.expected_errors = []  # text fragments of console errors a test provokes on purpose
@@ -130,7 +133,7 @@ class WebApp:
     async def __aenter__(self):
         self._playwright = await async_playwright().start()
         self._browser = await self._playwright.chromium.launch(headless=self.headless)
-        context = await self._browser.new_context(accept_downloads=True, viewport={"width": 1280, "height": 900})
+        context = await self._browser.new_context(accept_downloads=True, viewport={"width": 1280, "height": 900}, locale=self.locale)
         self.page = page = await context.new_page()
         page.set_default_timeout(15000)
 

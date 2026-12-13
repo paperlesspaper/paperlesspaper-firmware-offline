@@ -1,3 +1,4 @@
+import { tr, translateElement, onLanguageChange } from "./i18n.js"; // first: translates the static page before anything else writes to it
 import { GeneratePicture } from "./GeneratePicture.js";
 import { DeviceBleInterface, validateEsp32FirmwareBinary } from "./DeviceBleInterface.js";
 import { ESPLoader, Transport } from "esptool-js";
@@ -253,10 +254,10 @@ function syncUi() {
   btnConnect.hidden = connected || pending;
   btnConnect.disabled = !bluetoothAvailable;
   btnDisconnect.hidden = !(connected || pending);
-  btnDisconnect.textContent = connected ? "Trennen" : "Abbrechen";
+  btnDisconnect.textContent = connected ? tr("Disconnect", "Trennen") : tr("Cancel", "Abbrechen");
   document.querySelectorAll('[data-action="connect"]').forEach((btn) => {
     btn.disabled = !bluetoothAvailable || pending;
-    btn.textContent = pending ? "Verbinde…" : "Mit E-Paper verbinden";
+    btn.textContent = pending ? tr("Connecting…", "Verbinde…") : tr("Connect to e-paper", "Mit E-Paper verbinden");
   });
 
   systemStatusBar.hidden = !connected;
@@ -265,7 +266,7 @@ function syncUi() {
   controls.hidden = !connected;
 
   // Editor
-  btnPickImage.textContent = state.hasImage ? "Anderes Bild" : "Bild wählen";
+  btnPickImage.textContent = state.hasImage ? tr("Other image", "Anderes Bild") : tr("Choose image", "Bild wählen");
   btnRotate.hidden = !state.hasImage;
   btnRotate.disabled = busy;
   btnAutoDither.disabled = !state.hasImage || busy;
@@ -275,7 +276,7 @@ function syncUi() {
   const cannotConnect = !connected && !bluetoothAvailable;
   btnUploadImage.disabled = !state.hasImage || cannotConnect || busy;
   // A disabled send button says why, in small print below its label.
-  const sendHint = !state.hasImage ? "kein Bild" : cannotConnect ? "kein Bluetooth" : "";
+  const sendHint = !state.hasImage ? tr("no image", "kein Bild") : cannotConnect ? tr("no Bluetooth", "kein Bluetooth") : "";
   uploadHint.textContent = sendHint;
   uploadHint.hidden = !sendHint;
 
@@ -283,7 +284,7 @@ function syncUi() {
   btnSaveWifi.disabled = busy;
   btnSaveSettings.disabled = busy;
   btnScanWifi.disabled = busy || state.wifiScanning;
-  btnScanWifi.textContent = state.wifiScanning ? "Suche…" : "Scan";
+  btnScanWifi.textContent = state.wifiScanning ? tr("Searching…", "Suche…") : "Scan";
   btnFactoryReset.disabled = busy;
   btnPreviewJson.disabled = busy;
   btnCheckImageUrl.disabled = busy;
@@ -306,7 +307,7 @@ function openTransfer(title, abortable) {
   transfer.aborted = false;
   transferTitle.textContent = title;
   transferTitle.classList.remove("is-err");
-  transferText.textContent = "Bitte warten…";
+  transferText.textContent = tr("Please wait…", "Bitte warten…");
   transferText.classList.remove("is-result");
   transferSpinner.hidden = false;
   transferResultLed.hidden = true;
@@ -368,7 +369,7 @@ btnTransferOk.addEventListener("click", () => closeDialog(transferDialog));
 btnTransferAbort.addEventListener("click", () => {
   transfer.aborted = true;
   btnTransferAbort.disabled = true;
-  transferText.textContent = "Breche ab…";
+  transferText.textContent = tr("Cancelling…", "Breche ab…");
   bleInterface.disconnect();
 });
 
@@ -376,7 +377,7 @@ btnTransferAbort.addEventListener("click", () => {
  * Runs a long transfer behind the blocking transfer screen.
  * `task` reports via setStatus()/setProgress() and throws an Error with a user-readable message.
  */
-async function runTransfer({ title, abortable = false, successTitle = "Fertig", failTitle = "Fehlgeschlagen", stickySuccess = false }, task) {
+async function runTransfer({ title, abortable = false, successTitle = tr("Done", "Fertig"), failTitle = tr("Failed", "Fehlgeschlagen"), stickySuccess = false }, task) {
   if (state.busy) return false;
   state.busy = true;
   syncUi();
@@ -391,7 +392,7 @@ async function runTransfer({ title, abortable = false, successTitle = "Fertig", 
   } catch (err) {
     console.error(err);
     if (transfer.aborted) {
-      setStatus("Übertragung abgebrochen.", "warn");
+      setStatus(tr("Transfer cancelled.", "Übertragung abgebrochen."), "warn");
       finishTransfer();
     } else {
       const message = err?.message || String(err);
@@ -440,6 +441,12 @@ bleInterface.onStatusChange = (text, level) => {
   setStatus(text, level);
 };
 
+/** The tab title names the connected display. */
+function updatePageTitle() {
+  if (!bleInterface.isConnected) document.title = tr("E-Paper Setup", "E-Paper Konfiguration");
+  else document.title = bleInterface.isPaperL ? 'paper L Setup (13.3")' : 'paper 7 Setup (7.3")';
+}
+
 bleInterface.onConnectionStateChange = (connectionState) => {
   state.conn = connectionState;
   // connecting was cancelled or failed for good: nothing is sent later on its own
@@ -451,7 +458,7 @@ bleInterface.onConnected = (isPaperL) => {
   const is13Inch = Boolean(isPaperL);
   applyDisplayProfile(is13Inch, true);
 
-  document.title = is13Inch ? 'paper L Setup (13.3")' : 'paper 7 Setup (7.3")';
+  updatePageTitle();
   const deviceName = bleInterface.bleDevice?.name || "E-Paper";
   setChip("systemDeviceName", `${deviceName} · ${is13Inch ? '13.3"' : '7.3"'}`, "neutral", shortDeviceName(deviceName));
 
@@ -466,7 +473,7 @@ bleInterface.onConnected = (isPaperL) => {
 };
 
 bleInterface.onDisconnected = () => {
-  document.title = "E-Paper Konfiguration";
+  updatePageTitle();
 
   displaySizeSelect.disabled = false;
   displaySizeSelect.title = "";
@@ -476,9 +483,10 @@ bleInterface.onDisconnected = () => {
   offlineOtaDeviceSelect.disabled = false;
 
   firmwareVersionWarning.hidden = true;
+  lastVersionInfo = null;
   setChip("systemFwVersion", "--");
-  setChip("systemVoltage", "-- V");
-  setChip("systemChargerStatus", "Prüfe…", "neutral", "…");
+  lastSystemInfo = null;
+  renderTelemetry();
 
   finishWifiScan();
   wifiList.replaceChildren();
@@ -494,18 +502,24 @@ btnDisconnect.addEventListener("click", () => bleInterface.disconnect());
 if (!bluetoothAvailable) {
   $("bluetoothUnsupported").hidden = false;
   if (!window.isSecureContext) {
-    $("bluetoothUnsupportedText").textContent = "Web Bluetooth funktioniert nur über eine sichere Verbindung (HTTPS oder localhost). Bild-Editor und BMP-Download funktionieren trotzdem.";
+    const text = $("bluetoothUnsupportedText");
+    text.setAttribute("data-en", "Web Bluetooth only works over a secure connection (HTTPS or localhost). The image editor and the BMP download still work.");
+    text.setAttribute("data-de", "Web Bluetooth funktioniert nur über eine sichere Verbindung (HTTPS oder localhost). Bild-Editor und BMP-Download funktionieren trotzdem.");
+    translateElement(text);
   }
-  setStatus("Bluetooth ist in diesem Browser nicht verfügbar – Bild-Editor und Download funktionieren trotzdem.", "warn");
+  setStatus(tr("Bluetooth is not available in this browser – the image editor and the download still work.", "Bluetooth ist in diesem Browser nicht verfügbar – Bild-Editor und Download funktionieren trotzdem."), "warn");
 } else {
-  setStatus("Warte auf Verbindung…", "idle");
+  setStatus(tr("Waiting for connection…", "Warte auf Verbindung…"), "idle");
 }
 
 // ---------------------------------------------------------------------------
 // Firmware version of the connected device
 // ---------------------------------------------------------------------------
 
+let lastVersionInfo = null; // { versionInfo } of the connected device, null before the check
+
 function updateFirmwareVersionUI(versionInfo) {
+  lastVersionInfo = { versionInfo };
   const devVer = versionInfo?.version ? String(versionInfo.version).trim() : null;
 
   if (devVer && compareSemver(devVer, EXPECTED_FW_VERSION) >= 0) {
@@ -516,13 +530,13 @@ function updateFirmwareVersionUI(versionInfo) {
 
   firmwareVersionWarning.hidden = false;
   if (devVer) {
-    firmwareVersionWarningTitle.textContent = `⚠️ Firmware-Update verfügbar (v${devVer} → v${EXPECTED_FW_VERSION})`;
-    firmwareVersionWarningText.textContent = `Auf deinem E-Paper läuft Version v${devVer} (aktuell ist v${EXPECTED_FW_VERSION}). Bitte aktualisiere die Firmware für maximale Stabilität und Fehlerkorrektur.`;
+    firmwareVersionWarningTitle.textContent = tr(`⚠️ Firmware update available (v${devVer} → v${EXPECTED_FW_VERSION})`, `⚠️ Firmware-Update verfügbar (v${devVer} → v${EXPECTED_FW_VERSION})`);
+    firmwareVersionWarningText.textContent = tr(`Your e-paper runs version v${devVer} (the current one is v${EXPECTED_FW_VERSION}). Please update the firmware for the best stability and the latest fixes.`, `Auf deinem E-Paper läuft Version v${devVer} (aktuell ist v${EXPECTED_FW_VERSION}). Bitte aktualisiere die Firmware für maximale Stabilität und Fehlerkorrektur.`);
     setChip("systemFwVersion", `v${devVer} ⚠`, "warn");
   } else {
-    firmwareVersionWarningTitle.textContent = "⚠️ Veraltete oder abweichende Firmware erkannt";
-    firmwareVersionWarningText.textContent = `Auf deinem E-Paper ist nicht die aktuelle Offline-Firmware v${EXPECTED_FW_VERSION} installiert. Ein Update wird empfohlen.`;
-    setChip("systemFwVersion", "Veraltet ⚠", "warn", "alt ⚠");
+    firmwareVersionWarningTitle.textContent = tr("⚠️ Outdated or different firmware detected", "⚠️ Veraltete oder abweichende Firmware erkannt");
+    firmwareVersionWarningText.textContent = tr(`Your e-paper does not run the current offline firmware v${EXPECTED_FW_VERSION}. An update is recommended.`, `Auf deinem E-Paper ist nicht die aktuelle Offline-Firmware v${EXPECTED_FW_VERSION} installiert. Ein Update wird empfohlen.`);
+    setChip("systemFwVersion", tr("Outdated ⚠", "Veraltet ⚠"), "warn", tr("old ⚠", "alt ⚠"));
   }
 }
 
@@ -540,28 +554,42 @@ btnJumpToOta.addEventListener("click", () => {
 // Telemetry
 // ---------------------------------------------------------------------------
 
-bleInterface.onSystemStatusChange = (info) => {
+let lastSystemInfo = null; // last telemetry report of the connected device
+
+/** Battery and USB chips of the device strip, from the last report ("checking" before the first one). */
+function renderTelemetry() {
+  const info = lastSystemInfo;
+  if (!info) {
+    setChip("systemVoltage", "-- V");
+    setChip("systemChargerStatus", tr("Checking…", "Prüfe…"), "neutral", "…");
+    return;
+  }
   const hasVoltage = typeof info.voltage === "number" && info.voltage > 500;
   const v = hasVoltage ? (info.voltage / 1000).toFixed(2) : null;
 
   if (!hasVoltage) {
-    setChip("systemVoltage", "Keine Batterie", "warn", "keine");
+    setChip("systemVoltage", tr("No battery", "Keine Batterie"), "warn", tr("none", "keine"));
   } else if (info.charging) {
-    setChip("systemVoltage", `${v} V · lädt`, "ok", `${v} V`);
+    setChip("systemVoltage", tr(`${v} V · charging`, `${v} V · lädt`), "ok", `${v} V`);
   } else if (info.voltage >= BATTERY_LOW_MV) {
     setChip("systemVoltage", `${v} V`, "ok");
   } else if (info.voltage >= DEVICE_LIMITS.batteryOffMv) {
-    setChip("systemVoltage", `${v} V · schwach`, "warn", `${v} V`);
+    setChip("systemVoltage", tr(`${v} V · low`, `${v} V · schwach`), "warn", `${v} V`);
   } else {
     // Without USB power the device would not be awake at this voltage.
-    setChip("systemVoltage", `${v} V · leer`, "err", `${v} V`);
+    setChip("systemVoltage", tr(`${v} V · empty`, `${v} V · leer`), "err", `${v} V`);
   }
 
   if (info.usb) {
-    setChip("systemChargerStatus", info.charging ? "Verbunden · lädt" : "Verbunden", info.charging ? "ok" : "info", info.charging ? "lädt" : "an");
+    setChip("systemChargerStatus", info.charging ? tr("Connected · charging", "Verbunden · lädt") : tr("Connected", "Verbunden"), info.charging ? "ok" : "info", info.charging ? tr("chg", "lädt") : tr("on", "an"));
   } else {
-    setChip("systemChargerStatus", "Nicht verbunden", "neutral", "aus");
+    setChip("systemChargerStatus", tr("Not connected", "Nicht verbunden"), "neutral", tr("off", "aus"));
   }
+}
+
+bleInterface.onSystemStatusChange = (info) => {
+  lastSystemInfo = info;
+  renderTelemetry();
 
   if (info.display === "13" || info.display === 13 || info.display === "epd13") {
     applyDisplayProfile(true, true);
@@ -586,15 +614,24 @@ bleInterface.onWifiStatusChange = (isConnected) => {
   updateWifiStatusUI(isConnected);
 };
 
-bleInterface.onWifiInfoChange = (info) => {
-  if (!info.ip) return;
+let lastWifiInfo = null;
+
+function renderWifiInfo() {
+  const info = lastWifiInfo;
+  if (!info) return;
   infoIp.textContent = info.ip;
   infoRssi.textContent = info.rssi + " dBm";
   // Older firmware does not report the network name: the device then joined the one in the field.
-  infoSsid.textContent = info.ssid || wifiSsid.value.trim() || "Netzwerk";
-  if (info.rssi > -60) infoQuality.textContent = "Ausgezeichnet";
-  else if (info.rssi > -75) infoQuality.textContent = "Gut";
-  else infoQuality.textContent = "Schwach";
+  infoSsid.textContent = info.ssid || wifiSsid.value.trim() || tr("Network", "Netzwerk");
+  if (info.rssi > -60) infoQuality.textContent = tr("Excellent", "Ausgezeichnet");
+  else if (info.rssi > -75) infoQuality.textContent = tr("Good", "Gut");
+  else infoQuality.textContent = tr("Weak", "Schwach");
+}
+
+bleInterface.onWifiInfoChange = (info) => {
+  if (!info.ip) return;
+  lastWifiInfo = info;
+  renderWifiInfo();
 };
 
 btnEditWifi.addEventListener("click", () => {
@@ -681,14 +718,14 @@ btnScanWifi.addEventListener("click", async () => {
   wifiScanTimer = setTimeout(() => {
     if (!state.wifiScanning) return;
     finishWifiScan();
-    setStatus("Keine WLAN-Netze gefunden. Du kannst den Namen auch von Hand eingeben.", "warn");
+    setStatus(tr("No Wi-Fi networks found. You can also enter the name by hand.", "Keine WLAN-Netze gefunden. Du kannst den Namen auch von Hand eingeben."), "warn");
   }, 15000);
   try {
     const started = await bleInterface.scanWifi();
     if (!started) finishWifiScan();
   } catch (e) {
     finishWifiScan();
-    setStatus("WLAN-Scan konnte nicht gestartet werden.", "err");
+    setStatus(tr("Could not start the Wi-Fi scan.", "WLAN-Scan konnte nicht gestartet werden."), "err");
   }
 });
 
@@ -702,16 +739,16 @@ wifiInputMask.addEventListener("submit", async (e) => {
   const ssid = wifiSsid.value;
   let valid = true;
   if (!ssid.trim()) {
-    setFieldError(wifiSsid, "Bitte einen WLAN-Namen eingeben oder aus der Liste wählen.");
+    setFieldError(wifiSsid, tr("Please enter a Wi-Fi name or choose one from the list.", "Bitte einen WLAN-Namen eingeben oder aus der Liste wählen."));
     valid = false;
   } else if (byteLength(ssid) > DEVICE_LIMITS.wifiSsidBytes) {
-    setFieldError(wifiSsid, `Der WLAN-Name ist zu lang (maximal ${DEVICE_LIMITS.wifiSsidBytes} Zeichen).`);
+    setFieldError(wifiSsid, tr(`The Wi-Fi name is too long (at most ${DEVICE_LIMITS.wifiSsidBytes} characters).`, `Der WLAN-Name ist zu lang (maximal ${DEVICE_LIMITS.wifiSsidBytes} Zeichen).`));
     valid = false;
   } else {
     setFieldError(wifiSsid, "");
   }
   if (byteLength(wifiPass.value) > DEVICE_LIMITS.wifiPassBytes) {
-    setFieldError(wifiPass, `Das Passwort ist zu lang (maximal ${DEVICE_LIMITS.wifiPassBytes} Zeichen).`);
+    setFieldError(wifiPass, tr(`The password is too long (at most ${DEVICE_LIMITS.wifiPassBytes} characters).`, `Das Passwort ist zu lang (maximal ${DEVICE_LIMITS.wifiPassBytes} Zeichen).`));
     valid = false;
   } else {
     setFieldError(wifiPass, "");
@@ -721,13 +758,12 @@ wifiInputMask.addEventListener("submit", async (e) => {
     return;
   }
 
-  const originalText = btnSaveWifi.textContent;
-  btnSaveWifi.textContent = "Verbinde…";
+  btnSaveWifi.textContent = tr("Connecting…", "Verbinde…");
   btnSaveWifi.disabled = true;
   try {
     await bleInterface.saveWifi(ssid, wifiPass.value);
   } finally {
-    btnSaveWifi.textContent = originalText;
+    translateElement(btnSaveWifi);
     syncUi();
   }
 });
@@ -740,7 +776,9 @@ document.querySelectorAll("[data-reveal]").forEach((btn) => {
     const reveal = input.type === "password";
     input.type = reveal ? "text" : "password";
     btn.setAttribute("aria-pressed", String(reveal));
-    btn.setAttribute("aria-label", reveal ? "Passwort verbergen" : "Passwort anzeigen");
+    btn.setAttribute("data-en-aria-label", reveal ? "Hide password" : "Show password");
+    btn.setAttribute("data-de-aria-label", reveal ? "Passwort verbergen" : "Passwort anzeigen");
+    translateElement(btn);
     btn.querySelector("use")?.setAttribute("href", reveal ? "#i-eye-off" : "#i-eye");
   });
 });
@@ -756,7 +794,7 @@ function markSettingsDirty(dirty) {
 function updateTimeoutHint() {
   const seconds = parseInt(settingTimeout.value, 10);
   const readable = formatDuration(seconds);
-  settingTimeoutHint.textContent = readable ? `= ${readable} · erlaubt sind 60 Sekunden bis 30 Tage.` : "60 Sekunden bis 30 Tage.";
+  settingTimeoutHint.textContent = readable ? tr(`= ${readable} · allowed are 60 seconds to 30 days.`, `= ${readable} · erlaubt sind 60 Sekunden bis 30 Tage.`) : tr("60 seconds to 30 days.", "60 Sekunden bis 30 Tage.");
 }
 
 bleInterface.onSettingsLoaded = (settings) => {
@@ -803,11 +841,11 @@ function validateUrlField(input) {
     return true;
   }
   if (!/^https?:\/\/\S+$/i.test(value)) {
-    setFieldError(input, "Die URL muss mit http:// oder https:// beginnen und darf keine Leerzeichen enthalten.");
+    setFieldError(input, tr("The URL must start with http:// or https:// and must not contain spaces.", "Die URL muss mit http:// oder https:// beginnen und darf keine Leerzeichen enthalten."));
     return false;
   }
   if (byteLength(value) > DEVICE_LIMITS.settingStringBytes) {
-    setFieldError(input, `Die URL ist zu lang (${byteLength(value)} von maximal ${DEVICE_LIMITS.settingStringBytes} Zeichen).`);
+    setFieldError(input, tr(`The URL is too long (${byteLength(value)} of at most ${DEVICE_LIMITS.settingStringBytes} characters).`, `Die URL ist zu lang (${byteLength(value)} von maximal ${DEVICE_LIMITS.settingStringBytes} Zeichen).`));
     return false;
   }
   setFieldError(input, "");
@@ -816,7 +854,7 @@ function validateUrlField(input) {
 
 function validateLengthField(input, label) {
   if (byteLength(input.value) > DEVICE_LIMITS.settingStringBytes) {
-    setFieldError(input, `${label} ist zu lang (maximal ${DEVICE_LIMITS.settingStringBytes} Zeichen).`);
+    setFieldError(input, tr(`${label} is too long (at most ${DEVICE_LIMITS.settingStringBytes} characters).`, `${label} ist zu lang (maximal ${DEVICE_LIMITS.settingStringBytes} Zeichen).`));
     return false;
   }
   setFieldError(input, "");
@@ -831,7 +869,7 @@ function validateTimeoutField() {
   }
   const seconds = Number(raw);
   if (!Number.isInteger(seconds) || seconds < DEVICE_LIMITS.timeoutMin || seconds > DEVICE_LIMITS.timeoutMax) {
-    setFieldError(settingTimeout, `Bitte eine ganze Zahl zwischen ${DEVICE_LIMITS.timeoutMin} und ${DEVICE_LIMITS.timeoutMax} Sekunden (30 Tage) eingeben.`);
+    setFieldError(settingTimeout, tr(`Please enter a whole number between ${DEVICE_LIMITS.timeoutMin} and ${DEVICE_LIMITS.timeoutMax} seconds (30 days).`, `Bitte eine ganze Zahl zwischen ${DEVICE_LIMITS.timeoutMin} und ${DEVICE_LIMITS.timeoutMax} Sekunden (30 Tage) eingeben.`));
     return false;
   }
   setFieldError(settingTimeout, "");
@@ -840,7 +878,7 @@ function validateTimeoutField() {
 
 function validateSettingsForm() {
   // run all checks so that every invalid field is marked
-  const results = [validateUrlField(settingUrl), validateTimeoutField(), validateUrlField(settingSettingsUrl), validateLengthField(settingHttpAuthUser, "Der Benutzername"), validateLengthField(settingHttpAuthPassword, "Das Passwort")];
+  const results = [validateUrlField(settingUrl), validateTimeoutField(), validateUrlField(settingSettingsUrl), validateLengthField(settingHttpAuthUser, tr("The user name", "Der Benutzername")), validateLengthField(settingHttpAuthPassword, tr("The password", "Das Passwort"))];
   return results.every(Boolean);
 }
 
@@ -920,7 +958,7 @@ async function checkImageUrl(url, { allowProxy }) {
     urlValidationStatus.hidden = true;
     return;
   }
-  show("info", "… Prüfe das Bild hinter der URL");
+  show("info", tr("… Checking the image behind the URL", "… Prüfe das Bild hinter der URL"));
 
   try {
     const head = await fetchImageHead(url, allowProxy);
@@ -928,22 +966,22 @@ async function checkImageUrl(url, { allowProxy }) {
     show(result.level, result.text);
   } catch (e) {
     if (e.httpStatus === 401) {
-      show("warn", "Der Server verlangt eine Anmeldung (HTTP 401). Der Browser kann das Bild deshalb nicht prüfen.");
+      show("warn", tr("The server asks for a login (HTTP 401), so the browser cannot check the image.", "Der Server verlangt eine Anmeldung (HTTP 401). Der Browser kann das Bild deshalb nicht prüfen."));
     } else if (e.httpStatus) {
-      show("warn", `Der Server antwortet mit HTTP ${e.httpStatus}. Bitte die URL prüfen.`);
+      show("warn", tr(`The server answers with HTTP ${e.httpStatus}. Please check the URL.`, `Der Server antwortet mit HTTP ${e.httpStatus}. Bitte die URL prüfen.`));
     } else {
       // Not readable from this page: local address, http:// on an https:// page, or no CORS permission.
       const mixedContent = location.protocol === "https:" && /^http:\/\//i.test(url);
       const reachable = !mixedContent && (await canLoadAsImage(url));
-      const proxyHint = !allowProxy && !isPrivateUrl(url) ? " „Prüfen“ versucht es über einen öffentlichen Proxy." : "";
-      show("warn", (reachable ? "Die URL ist erreichbar, der Browser darf das Bild aber nicht lesen. Das Format wurde nicht geprüft." : "Der Browser kann die URL nicht lesen (z. B. lokale Adresse). Das Bild wurde nicht geprüft, das Gerät lädt es trotzdem.") + proxyHint);
+      const proxyHint = !allowProxy && !isPrivateUrl(url) ? tr(" “Check” tries again through a public proxy.", " „Prüfen“ versucht es über einen öffentlichen Proxy.") : "";
+      show("warn", (reachable ? tr("The URL is reachable, but the browser may not read the image. Its format was not checked.", "Die URL ist erreichbar, der Browser darf das Bild aber nicht lesen. Das Format wurde nicht geprüft.") : tr("The browser cannot read the URL (e.g. a local address). The image was not checked; the device downloads it anyway.", "Der Browser kann die URL nicht lesen (z. B. lokale Adresse). Das Bild wurde nicht geprüft, das Gerät lädt es trotzdem.")) + proxyHint);
     }
   }
 }
 
 btnCheckImageUrl.addEventListener("click", async () => {
   if (!settingUrl.value.trim()) {
-    setFieldError(settingUrl, "Bitte zuerst eine Download-URL eingeben.");
+    setFieldError(settingUrl, tr("Please enter a download URL first.", "Bitte zuerst eine Download-URL eingeben."));
     settingUrl.focus();
     return;
   }
@@ -952,12 +990,12 @@ btnCheckImageUrl.addEventListener("click", async () => {
     return;
   }
 
-  btnCheckImageUrl.textContent = "Prüfe…";
+  btnCheckImageUrl.textContent = tr("Checking…", "Prüfe…");
   btnCheckImageUrl.disabled = true;
   try {
     await checkImageUrl(settingUrl.value, { allowProxy: true });
   } finally {
-    btnCheckImageUrl.textContent = "Prüfen";
+    translateElement(btnCheckImageUrl);
     syncUi();
   }
 });
@@ -965,7 +1003,7 @@ btnCheckImageUrl.addEventListener("click", async () => {
 async function saveDeviceSettings() {
   if (state.busy) return false;
   if (!validateSettingsForm()) {
-    setStatus("Bitte die markierten Felder korrigieren.", "err");
+    setStatus(tr("Please correct the marked fields.", "Bitte die markierten Felder korrigieren."), "err");
     settingsForm.querySelector('[aria-invalid="true"]')?.focus();
     return false;
   }
@@ -983,14 +1021,13 @@ async function saveDeviceSettings() {
     settingsUrl: settingSettingsUrl.value,
   };
 
-  const originalText = btnSaveSettings.textContent;
-  btnSaveSettings.textContent = "Speichere…";
+  btnSaveSettings.textContent = tr("Saving…", "Speichere…");
   btnSaveSettings.disabled = true;
   let success = false;
   try {
     success = await bleInterface.saveSettings(settings);
   } finally {
-    btnSaveSettings.textContent = originalText;
+    translateElement(btnSaveSettings);
     syncUi();
   }
 
@@ -999,7 +1036,7 @@ async function saveDeviceSettings() {
     markSettingsDirty(false);
     checkImageUrl(settings.url, { allowProxy: false });
   } else if (!bleInterface.isConnected) {
-    setStatus("Nicht gespeichert: Das E-Paper ist nicht verbunden.", "err");
+    setStatus(tr("Not saved: the e-paper is not connected.", "Nicht gespeichert: Das E-Paper ist nicht verbunden."), "err");
   }
   return success;
 }
@@ -1015,7 +1052,7 @@ let tempJsonSettings = null;
 
 btnPreviewJson.addEventListener("click", async () => {
   if (!settingSettingsUrl.value.trim()) {
-    setFieldError(settingSettingsUrl, "Bitte zuerst eine JSON-URL eingeben.");
+    setFieldError(settingSettingsUrl, tr("Please enter a JSON URL first.", "Bitte zuerst eine JSON-URL eingeben."));
     settingSettingsUrl.focus();
     return;
   }
@@ -1027,14 +1064,14 @@ btnPreviewJson.addEventListener("click", async () => {
   const rawUrl = settingSettingsUrl.value;
   const url = rawUrl + (rawUrl.includes("?") ? "&" : "?") + "nocache=" + Date.now();
 
-  btnPreviewJson.textContent = "Lade…";
+  btnPreviewJson.textContent = tr("Loading…", "Lade…");
   btnPreviewJson.disabled = true;
   try {
     const response = await fetchWithProxy(url, { cache: "no-store" });
-    if (!response.ok) throw new Error("HTTP Fehler " + response.status);
+    if (!response.ok) throw new Error(tr("HTTP error ", "HTTP Fehler ") + response.status);
 
     const json = await response.json();
-    if (!json || typeof json !== "object" || Array.isArray(json)) throw new Error("Die Datei enthält kein JSON-Objekt.");
+    if (!json || typeof json !== "object" || Array.isArray(json)) throw new Error(tr("The file does not contain a JSON object.", "Die Datei enthält kein JSON-Objekt."));
 
     tempJsonSettings = json;
     jsonPreviewContent.textContent = JSON.stringify(json, null, 2);
@@ -1043,13 +1080,13 @@ btnPreviewJson.addEventListener("click", async () => {
     console.error(e);
     const mixedContent = location.protocol === "https:" && /^http:\/\//i.test(rawUrl);
     await showMessage({
-      title: "JSON konnte nicht geladen werden",
+      title: tr("Could not load the JSON", "JSON konnte nicht geladen werden"),
       tone: "err",
-      text: mixedContent ? "Der Browser darf von dieser HTTPS-Seite keine HTTP-Adresse abrufen. Das E-Paper selbst kann die URL trotzdem laden – die Vorschau funktioniert nur mit einer HTTPS-URL oder wenn du dieses Tool lokal über HTTP öffnest." : "Die Datei ist nicht erreichbar, kein gültiges JSON oder der Server erlaubt den Abruf nicht (CORS). Liegt sie lokal (z. B. auf einem NAS), muss der Server den Header „Access-Control-Allow-Origin: *“ senden.",
+      text: mixedContent ? tr("The browser may not fetch an HTTP address from this HTTPS page. The e-paper itself can still load the URL – the preview only works with an HTTPS URL, or when you open this tool locally over HTTP.", "Der Browser darf von dieser HTTPS-Seite keine HTTP-Adresse abrufen. Das E-Paper selbst kann die URL trotzdem laden – die Vorschau funktioniert nur mit einer HTTPS-URL oder wenn du dieses Tool lokal über HTTP öffnest.") : tr("The file is not reachable, is not valid JSON, or the server does not allow the request (CORS). If it is stored locally (e.g. on a NAS), the server must send the header “Access-Control-Allow-Origin: *”.", "Die Datei ist nicht erreichbar, kein gültiges JSON oder der Server erlaubt den Abruf nicht (CORS). Liegt sie lokal (z. B. auf einem NAS), muss der Server den Header „Access-Control-Allow-Origin: *“ senden."),
       detail: e.message,
     });
   } finally {
-    btnPreviewJson.textContent = "Prüfen";
+    translateElement(btnPreviewJson);
     syncUi();
   }
 });
@@ -1075,7 +1112,7 @@ $("btnApplyJson").addEventListener("click", async () => {
 
   const saved = await saveDeviceSettings();
   if (saved && chargerIgnored) {
-    setStatus("Einstellungen gespeichert. „chargerMode: true“ aus der Datei wurde nicht übernommen: Der Charger Mode lässt sich nur mit dem Schalter einschalten.", "warn");
+    setStatus(tr("Settings saved. “chargerMode: true” from the file was not applied: the Charger Mode can only be switched on with its switch.", "Einstellungen gespeichert. „chargerMode: true“ aus der Datei wurde nicht übernommen: Der Charger Mode lässt sich nur mit dem Schalter einschalten."), "warn");
   }
 });
 
@@ -1091,10 +1128,10 @@ async function saveSwitch(input, type, label) {
     input.disabled = false;
   }
   if (saved) {
-    setStatus(`${label} ${enabled ? "aktiviert" : "deaktiviert"}.`, "ok");
+    setStatus(tr(`${label} ${enabled ? "enabled" : "disabled"}.`, `${label} ${enabled ? "aktiviert" : "deaktiviert"}.`), "ok");
   } else {
     input.checked = !enabled; // show what the device really has
-    setStatus(`${label} konnte nicht gespeichert werden.`, "err");
+    setStatus(tr(`Could not save ${label}.`, `${label} konnte nicht gespeichert werden.`), "err");
   }
 }
 
@@ -1104,12 +1141,12 @@ settingChargerMode.addEventListener("change", async () => {
   if (settingChargerMode.checked) {
     // Charging non-rechargeable cells is a safety hazard: ask before switching it on.
     const confirmed = await showMessage({
-      title: "Charger Mode aktivieren?",
+      title: tr("Enable Charger Mode?", "Charger Mode aktivieren?"),
       tone: "warn",
-      text: "Der Charger Mode lädt die eingelegten Zellen über USB-C. Aktiviere ihn nur, wenn NiMH-Akkus eingelegt sind.",
-      detail: "Normale Batterien (z. B. Alkaline) dürfen nicht geladen werden – sie können auslaufen oder überhitzen.",
-      okLabel: "Ja, NiMH eingelegt",
-      cancelLabel: "Abbrechen",
+      text: tr("The Charger Mode charges the inserted cells via USB-C. Only enable it if NiMH rechargeable batteries are inserted.", "Der Charger Mode lädt die eingelegten Zellen über USB-C. Aktiviere ihn nur, wenn NiMH-Akkus eingelegt sind."),
+      detail: tr("Normal batteries (e.g. alkaline) must not be charged – they can leak or overheat.", "Normale Batterien (z. B. Alkaline) dürfen nicht geladen werden – sie können auslaufen oder überhitzen."),
+      okLabel: tr("Yes, NiMH inserted", "Ja, NiMH eingelegt"),
+      cancelLabel: tr("Cancel", "Abbrechen"),
       okVariant: "danger",
     });
     if (!confirmed) {
@@ -1122,12 +1159,12 @@ settingChargerMode.addEventListener("change", async () => {
 
 btnFactoryReset.addEventListener("click", async () => {
   const confirmed = await showMessage({
-    title: "Gerät zurücksetzen?",
+    title: tr("Reset the device?", "Gerät zurücksetzen?"),
     tone: "err",
-    text: "Das Gerät wird auf Werkseinstellungen zurückgesetzt und startet neu.",
-    detail: "Gelöscht werden: alle Einstellungen, die WLAN-Zugangsdaten und gespeicherte Bilder.",
-    okLabel: "Ja, zurücksetzen",
-    cancelLabel: "Abbrechen",
+    text: tr("The device is reset to its factory settings and restarts.", "Das Gerät wird auf Werkseinstellungen zurückgesetzt und startet neu."),
+    detail: tr("This deletes all settings, the Wi-Fi credentials and stored images.", "Gelöscht werden: alle Einstellungen, die WLAN-Zugangsdaten und gespeicherte Bilder."),
+    okLabel: tr("Yes, reset", "Ja, zurücksetzen"),
+    cancelLabel: tr("Cancel", "Abbrechen"),
     okVariant: "danger",
   });
   if (!confirmed) return;
@@ -1159,7 +1196,7 @@ function applyDisplayProfile(isPaperL, lockToDevice = false) {
   displayBadge.textContent = isPaperL ? '13.3" · 1200×1600' : '7.3" · 800×480';
   displaySizeSelect.value = isPaperL ? "13" : "7";
   displaySizeSelect.disabled = lockToDevice;
-  displaySizeSelect.title = lockToDevice ? `Automatisch an verbundenes Gerät angepasst (${isPaperL ? '13.3"' : '7.3"'})` : "";
+  updateDisplaySelectTitle();
   displayAutoBadge.hidden = !lockToDevice;
 
   const deviceCode = isPaperL ? "epd13" : "epd7";
@@ -1171,6 +1208,11 @@ function applyDisplayProfile(isPaperL, lockToDevice = false) {
     applyAutoRotation(img);
     updatePreview();
   }
+}
+
+function updateDisplaySelectTitle() {
+  const size = EPD_HEIGHT > EPD_WIDTH ? '13.3"' : '7.3"';
+  displaySizeSelect.title = displayLockedToDevice ? tr(`Set automatically for the connected device (${size})`, `Automatisch an verbundenes Gerät angepasst (${size})`) : "";
 }
 
 /** Landscape picture on a portrait display (or vice versa) is turned by 90°. */
@@ -1241,7 +1283,7 @@ let previewQueued = false;
 async function renderPreview() {
   const input = collectProcessingInputs();
   previewContainer.classList.add("is-busy");
-  setStatus("Erzeuge Dithering-Vorschau…", "busy");
+  setStatus(tr("Creating the dithering preview…", "Erzeuge Dithering-Vorschau…"), "busy");
   await nextFrame();
 
   try {
@@ -1253,9 +1295,9 @@ async function renderPreview() {
 
     const hasSimulation = Boolean(result?.hasDisplaySimulation);
     setSimulationAvailable(hasSimulation);
-    if (!previewQueued) setStatus(bleInterface.isConnected ? "Bildvorschau optimiert und bereit zum Senden." : "Bildvorschau optimiert. Zum Senden das E-Paper verbinden oder als BMP herunterladen.", "ok");
+    if (!previewQueued) setStatus(bleInterface.isConnected ? tr("Image preview optimized and ready to send.", "Bildvorschau optimiert und bereit zum Senden.") : tr("Image preview optimized. Connect the e-paper to send it, or download it as BMP.", "Bildvorschau optimiert. Zum Senden das E-Paper verbinden oder als BMP herunterladen."), "ok");
   } catch (e) {
-    setStatus("Fehler beim Dithering: " + e.message, "err");
+    setStatus(tr("Dithering error: ", "Fehler beim Dithering: ") + e.message, "err");
     console.error(e);
   } finally {
     previewContainer.classList.remove("is-busy");
@@ -1344,7 +1386,7 @@ function loadImageFile(file) {
   };
   img.onerror = () => {
     URL.revokeObjectURL(url);
-    setStatus("Das Bild konnte nicht geladen werden. Bitte ein JPEG, PNG oder WebP wählen.", "err");
+    setStatus(tr("Could not load the image. Please choose a JPEG, PNG or WebP.", "Das Bild konnte nicht geladen werden. Bitte ein JPEG, PNG oder WebP wählen."), "err");
   };
   img.src = url;
 }
@@ -1407,7 +1449,7 @@ function setSimulationAvailable(available) {
   if (available) {
     previewStage.setAttribute("role", "button");
     previewStage.setAttribute("tabindex", "0");
-    previewStage.setAttribute("aria-label", "Vorschau mit simulierten Display-Farben. Aktivieren zeigt die Rohdaten.");
+    previewStage.setAttribute("aria-label", tr("Preview with simulated display colors. Activate it to show the raw data.", "Vorschau mit simulierten Display-Farben. Aktivieren zeigt die Rohdaten."));
   } else {
     ["role", "tabindex", "aria-label", "aria-pressed"].forEach((name) => previewStage.removeAttribute(name));
   }
@@ -1466,7 +1508,7 @@ function runAutoOptimise({ announce = false } = {}) {
   if (!result) {
     activeAutoOptions = null;
     toneSlidersTouched = false;
-    if (announce) setStatus("Für dieses Bild wurde keine automatische Einstellung gefunden.", "warn");
+    if (announce) setStatus(tr("No automatic setting was found for this image.", "Für dieses Bild wurde keine automatische Einstellung gefunden."), "warn");
     updatePreview(); // autoOptimise drew the undithered picture onto the preview canvas
     return;
   }
@@ -1493,9 +1535,9 @@ function runAutoOptimise({ announce = false } = {}) {
 
   if (announce) {
     if (paletteSelect.value === "new" || !suggestion) {
-      setStatus("Automatisches Setting gefunden: Custom Color Profile", "ok");
+      setStatus(tr("Automatic setting found: Custom Color Profile", "Automatisches Setting gefunden: Custom Color Profile"), "ok");
     } else {
-      setStatus(`Automatisches Setting gefunden: ${suggestion.classification.style}, Typ: ${suggestion.imageKind}`, "ok");
+      setStatus(tr(`Automatic setting found: ${suggestion.classification.style}, type: ${suggestion.imageKind}`, `Automatisches Setting gefunden: ${suggestion.classification.style}, Typ: ${suggestion.imageKind}`), "ok");
     }
   }
 
@@ -1506,7 +1548,17 @@ btnAutoDither.addEventListener("click", () => runAutoOptimise({ announce: true }
 
 // --- Palette ---
 
-const PALETTE_LABELS = { black: "Schwarz", white: "Weiß", blue: "Blau", green: "Grün", red: "Rot", yellow: "Gelb" };
+function paletteLabel(name) {
+  const labels = {
+    black: tr("Black", "Schwarz"),
+    white: tr("White", "Weiß"),
+    blue: tr("Blue", "Blau"),
+    green: tr("Green", "Grün"),
+    red: tr("Red", "Rot"),
+    yellow: tr("Yellow", "Gelb"),
+  };
+  return labels[name] || name;
+}
 
 function renderPaletteEditor() {
   if (paletteSelect.value !== "spectra6Custom") {
@@ -1523,7 +1575,7 @@ function renderPaletteEditor() {
 
   paletteEditor.replaceChildren();
   currentCustomPalette.forEach((c, idx) => {
-    const label = PALETTE_LABELS[c.name] || c.name;
+    const label = paletteLabel(c.name);
     const wrap = document.createElement("label");
     wrap.className = "swatch";
 
@@ -1531,7 +1583,7 @@ function renderPaletteEditor() {
     input.type = "color";
     input.value = c.color.length === 4 ? "#" + c.color[1] + c.color[1] + c.color[2] + c.color[2] + c.color[3] + c.color[3] : c.color;
     input.title = `${label} (${input.value})`;
-    input.setAttribute("aria-label", `Farbe ${label}`);
+    input.setAttribute("aria-label", tr(`Color ${label}`, `Farbe ${label}`));
     input.addEventListener("input", (e) => {
       currentCustomPalette[idx].color = e.target.value;
       input.title = `${label} (${e.target.value})`;
@@ -1548,7 +1600,7 @@ function renderPaletteEditor() {
   const reset = document.createElement("button");
   reset.type = "button";
   reset.className = "btn-neu btn-util btn-neu-danger-text";
-  reset.textContent = "Farben zurücksetzen";
+  reset.textContent = tr("Reset colors", "Farben zurücksetzen");
   reset.addEventListener("click", () => {
     generatePicture.setCustomPalette(null);
     renderPaletteEditor();
@@ -1625,22 +1677,22 @@ btnDownloadBin.addEventListener("click", async () => {
 
   btnDownloadBin.disabled = true;
   try {
-    setStatus("Generiere volle Auflösung für Download…", "busy");
+    setStatus(tr("Generating the full resolution for the download…", "Generiere volle Auflösung für Download…"), "busy");
     await nextFrame();
     await generateFullBuffer();
     downloadBlob(buildBmp(generatePicture.getProcessedImageBuffer()), "epaper_image.bmp");
-    setStatus("BMP-Datei erstellt (epaper_image.bmp).", "ok");
+    setStatus(tr("BMP file created (epaper_image.bmp).", "BMP-Datei erstellt (epaper_image.bmp)."), "ok");
   } catch (err) {
     console.error(err);
-    setStatus("Fehler beim Generieren: " + err.message, "err");
+    setStatus(tr("Error while generating: ", "Fehler beim Generieren: ") + err.message, "err");
   } finally {
     syncUi();
   }
 });
 
 function startImageUpload() {
-  return runTransfer({ title: "Bild wird gesendet", abortable: true, failTitle: "Senden fehlgeschlagen" }, async () => {
-    setStatus("Generiere volle Auflösung für Upload…", "busy");
+  return runTransfer({ title: tr("Sending image", "Bild wird gesendet"), abortable: true, failTitle: tr("Sending failed", "Senden fehlgeschlagen") }, async () => {
+    setStatus(tr("Generating the full resolution for the upload…", "Generiere volle Auflösung für Upload…"), "busy");
     await nextFrame();
     await generateFullBuffer();
     await bleInterface.uploadImage(generatePicture.getProcessedImageBuffer());
@@ -1677,7 +1729,7 @@ btnUploadImage.addEventListener("click", () => {
   } else if (state.conn !== "disconnected") {
     // a connection attempt is already running: send as soon as it succeeds
     sendAfterConnect = true;
-    setStatus("Verbindung wird aufgebaut – das Bild wird danach gesendet.", "busy");
+    setStatus(tr("Connecting – the image is sent afterwards.", "Verbindung wird aufgebaut – das Bild wird danach gesendet."), "busy");
   } else {
     openConnectDialog();
   }
@@ -1719,14 +1771,14 @@ btnSwitchToUsb.addEventListener("click", () => setOtaMode("serial"));
 async function ensureBleConnected() {
   if (bleInterface.settingsService) return true;
   if (!bluetoothAvailable) {
-    await showMessage({ title: "Bluetooth nicht verfügbar", tone: "warn", text: "Dieser Browser unterstützt kein Web Bluetooth. Nutze Chrome, Edge oder Opera – oder wechsle auf einem PC zum Verbindungsweg USB-Kabel." });
+    await showMessage({ title: tr("Bluetooth not available", "Bluetooth nicht verfügbar"), tone: "warn", text: tr("This browser does not support Web Bluetooth. Use Chrome, Edge or Opera – or, on a PC, switch to the USB cable connection.", "Dieser Browser unterstützt kein Web Bluetooth. Nutze Chrome, Edge oder Opera – oder wechsle auf einem PC zum Verbindungsweg USB-Kabel.") });
     return false;
   }
   const connectNow = await showMessage({
-    title: "Nicht verbunden",
-    text: "Für das Update per Bluetooth muss das E-Paper verbunden sein. Drücke die Reset-Taste am Gerät und verbinde dich – oder wechsle zum Verbindungsweg USB-Kabel.",
-    okLabel: "Verbinden",
-    cancelLabel: "Abbrechen",
+    title: tr("Not connected", "Nicht verbunden"),
+    text: tr("For an update via Bluetooth the e-paper must be connected. Press the reset button on the device and connect – or switch to the USB cable connection.", "Für das Update per Bluetooth muss das E-Paper verbunden sein. Drücke die Reset-Taste am Gerät und verbinde dich – oder wechsle zum Verbindungsweg USB-Kabel."),
+    okLabel: tr("Connect", "Verbinden"),
+    cancelLabel: tr("Cancel", "Abbrechen"),
     okVariant: "signal",
   });
   if (connectNow) bleInterface.connect();
@@ -1747,22 +1799,22 @@ const SERIAL_FILTERS = [
 
 async function requestSerialPort() {
   if (!serialAvailable) {
-    throw new Error("Dein Webbrowser unterstützt keine serielle Verbindung (Web Serial API). Nutze Chrome, Edge oder Opera.");
+    throw new Error(tr("Your browser does not support serial connections (Web Serial API). Use Chrome, Edge or Opera.", "Dein Webbrowser unterstützt keine serielle Verbindung (Web Serial API). Nutze Chrome, Edge oder Opera."));
   }
   return await navigator.serial.requestPort({ filters: SERIAL_FILTERS });
 }
 
-const DRIVER_LINK = { href: "https://www.silabs.com/developers/usb-to-uart-bridge-vcp-drivers?tab=downloads", label: "Treiber von Silicon Labs ↗" };
+const driverLink = () => ({ href: "https://www.silabs.com/developers/usb-to-uart-bridge-vcp-drivers?tab=downloads", label: tr("Driver from Silicon Labs ↗", "Treiber von Silicon Labs ↗") });
 
 /** No port was picked: without its driver the device is missing in the list of the chooser. */
 async function explainMissingPort() {
   const canCheck = "usb" in navigator;
   const check = await showMessage({
-    title: "E-Paper nicht in der Liste?",
-    text: "Dann erkennt dein PC den USB-Anschluss des E-Paper nicht. Unter Windows fehlt meist der Treiber „CP210x Universal Windows Driver“: Im Geräte-Manager steht das E-Paper dann unter „Andere Geräte“. Auch ein USB-Kabel ohne Datenleitungen kommt in Frage.",
-    link: DRIVER_LINK,
-    okLabel: canCheck ? "USB prüfen" : "OK",
-    cancelLabel: canCheck ? "Schließen" : null,
+    title: tr("E-paper not in the list?", "E-Paper nicht in der Liste?"),
+    text: tr("Then your PC does not recognize the USB connection of the e-paper. On Windows the driver “CP210x Universal Windows Driver” is usually missing: the Device Manager then lists the e-paper under “Other devices”. A USB cable without data lines is another possible cause.", "Dann erkennt dein PC den USB-Anschluss des E-Paper nicht. Unter Windows fehlt meist der Treiber „CP210x Universal Windows Driver“: Im Geräte-Manager steht das E-Paper dann unter „Andere Geräte“. Auch ein USB-Kabel ohne Datenleitungen kommt in Frage."),
+    link: driverLink(),
+    okLabel: canCheck ? tr("Check USB", "USB prüfen") : "OK",
+    cancelLabel: canCheck ? tr("Close", "Schließen") : null,
   });
   if (!check || !canCheck) return;
 
@@ -1772,23 +1824,23 @@ async function explainMissingPort() {
     device = await navigator.usb.requestDevice({ filters: SERIAL_FILTERS.map((f) => ({ vendorId: f.usbVendorId, productId: f.usbProductId })) });
   } catch (e) {
     if (e?.name !== "NotFoundError") {
-      setStatus("USB-Prüfung nicht möglich: " + e.message, "warn");
+      setStatus(tr("USB check not possible: ", "USB-Prüfung nicht möglich: ") + e.message, "warn");
       return;
     }
   }
   if (device) {
     await showMessage({
-      title: "Treiber fehlt",
+      title: tr("Driver missing", "Treiber fehlt"),
       tone: "warn",
-      text: "Das E-Paper ist per USB angeschlossen. Fehlte es eben in der Liste der seriellen Anschlüsse, ist sein Treiber nicht installiert. Installiere ihn und starte den Vorgang erneut.",
+      text: tr("The e-paper is connected via USB. If it was missing from the list of serial ports just now, its driver is not installed. Install it and start again.", "Das E-Paper ist per USB angeschlossen. Fehlte es eben in der Liste der seriellen Anschlüsse, ist sein Treiber nicht installiert. Installiere ihn und starte den Vorgang erneut."),
       detail: device.productName || "",
-      link: DRIVER_LINK,
+      link: driverLink(),
     });
   } else {
     await showMessage({
-      title: "Kein E-Paper am USB gefunden",
+      title: tr("No e-paper found on USB", "Kein E-Paper am USB gefunden"),
       tone: "warn",
-      text: "Dein PC sieht das E-Paper nicht. Nimm ein USB-C-Kabel mit Datenleitungen, stecke es direkt am PC an und prüfe, ob es am E-Paper ganz eingesteckt ist.",
+      text: tr("Your PC does not see the e-paper. Use a USB-C cable with data lines, plug it directly into the PC and check that it is fully plugged into the e-paper.", "Dein PC sieht das E-Paper nicht. Nimm ein USB-C-Kabel mit Datenleitungen, stecke es direkt am PC an und prüfe, ob es am E-Paper ganz eingesteckt ist."),
     });
   }
 }
@@ -1799,10 +1851,10 @@ async function pickSerialPort() {
     return await requestSerialPort();
   } catch (e) {
     if (e?.name === "NotFoundError" || e?.name === "AbortError") {
-      setStatus("Kein COM-Port ausgewählt – Vorgang abgebrochen.", "warn");
+      setStatus(tr("No COM port chosen – cancelled.", "Kein COM-Port ausgewählt – Vorgang abgebrochen."), "warn");
       await explainMissingPort();
     } else {
-      setStatus("USB-Verbindung fehlgeschlagen: " + e.message, "err");
+      setStatus(tr("USB connection failed: ", "USB-Verbindung fehlgeschlagen: ") + e.message, "err");
     }
     return null;
   }
@@ -1810,7 +1862,7 @@ async function pickSerialPort() {
 
 function describeSerialError(err) {
   if (err?.name === "InvalidStateError" || err?.message?.includes("already open")) {
-    return "Der COM-Port ist blockiert. Eventuell ist der PlatformIO Serial Monitor oder ein anderes Programm (z. B. ein anderer Browser-Tab) noch geöffnet. Bitte schließe diese Verbindungen und versuche es erneut.";
+    return tr("The COM port is blocked. The PlatformIO serial monitor or another program (e.g. another browser tab) may still have it open. Please close these connections and try again.", "Der COM-Port ist blockiert. Eventuell ist der PlatformIO Serial Monitor oder ein anderes Programm (z. B. ein anderer Browser-Tab) noch geöffnet. Bitte schließe diese Verbindungen und versuche es erneut.");
   }
   return err?.message || String(err);
 }
@@ -1822,27 +1874,31 @@ const loaderTerminal = {
 };
 
 // What to do after a firmware update (shown with the result)
-const RECONNECT_NEXT_STEP = "Drücke danach die Reset-Taste am E-Paper und verbinde dich wieder per Bluetooth.";
-const CLOUD_NEXT_STEP = "Mit der Cloud-Firmware ist das E-Paper über die paperlesspaper-App erreichbar.";
+const reconnectNextStep = () => tr("Then press the reset button on the e-paper and connect again via Bluetooth.", "Drücke danach die Reset-Taste am E-Paper und verbinde dich wieder per Bluetooth.");
+const cloudNextStep = () => tr("With the cloud firmware the e-paper is reachable through the paperlesspaper app.", "Mit der Cloud-Firmware ist das E-Paper über die paperlesspaper-App erreichbar.");
 
-const BOOT_BUTTON_STEPS = "Holzabdeckung abnehmen, kleinen Knopf halten, Reset kurz drücken, kleinen Knopf loslassen";
-const BOOTLOADER_HELP = `Der Bootloader des E-Paper antwortet nicht. Starte den Vorgang erneut und drücke nach der Aufforderung kurz Reset. Klappt es weiter nicht, bringe das Gerät von Hand in den Bootloader: ${BOOT_BUTTON_STEPS} (Hilfe: „USB: Probleme beheben“).`;
+const bootButtonSteps = () => tr("remove the wooden cover, hold the small button, briefly press reset, release the small button", "Holzabdeckung abnehmen, kleinen Knopf halten, Reset kurz drücken, kleinen Knopf loslassen");
+const bootloaderHelp = () =>
+  tr(
+    `The bootloader of the e-paper does not answer. Start again and briefly press reset when asked. If that still does not work, put the device into the bootloader by hand: ${bootButtonSteps()} (help: “USB: troubleshooting”).`,
+    `Der Bootloader des E-Paper antwortet nicht. Starte den Vorgang erneut und drücke nach der Aufforderung kurz Reset. Klappt es weiter nicht, bringe das Gerät von Hand in den Bootloader: ${bootButtonSteps()} (Hilfe: „USB: Probleme beheben“).`,
+  );
 const AUTO_BOOTLOADER_MS = 4000;
 
 /** Brings the device into the bootloader (see serialBoot.js) and connects to it. */
 async function openEspLoader(port) {
   await disconnectSerialMonitor();
-  setStatus("Verbindung mit USB-Gerät wird hergestellt…", "busy");
+  setStatus(tr("Connecting to the USB device…", "Verbindung mit USB-Gerät wird hergestellt…"), "busy");
   let mode = "default_reset"; // boards with auto reset
   if (await bootloaderAnswers(port, loaderTerminal)) {
     mode = "no_reset";
   } else {
-    setStatus("Prüfe, ob das E-Paper von selbst in den Bootloader wechselt…", "busy");
+    setStatus(tr("Checking whether the e-paper switches to the bootloader by itself…", "Prüfe, ob das E-Paper von selbst in den Bootloader wechselt…"), "busy");
     let entered = await requestBootloader(port, { timeoutMs: AUTO_BOOTLOADER_MS });
     if (!entered) {
-      setStatus(`Das E-Paper wechselt nicht von selbst in den Bootloader. Drücke jetzt kurz die Reset-Taste (großer Knopf).`, "busy");
+      setStatus(tr(`The e-paper does not switch to the bootloader by itself. Briefly press the reset button (big button) now.`, `Das E-Paper wechselt nicht von selbst in den Bootloader. Drücke jetzt kurz die Reset-Taste (großer Knopf).`), "busy");
       entered = await requestBootloader(port, {
-        onUnsupported: () => setStatus(`Diese Firmware wechselt nicht von selbst in den Bootloader. Jetzt von Hand: ${BOOT_BUTTON_STEPS}.`, "busy"),
+        onUnsupported: () => setStatus(tr(`This firmware does not switch to the bootloader by itself. Now by hand: ${bootButtonSteps()}.`, `Diese Firmware wechselt nicht von selbst in den Bootloader. Jetzt von Hand: ${bootButtonSteps()}.`), "busy"),
       });
     }
     if (entered) {
@@ -1851,7 +1907,7 @@ async function openEspLoader(port) {
     }
   }
 
-  setStatus("Lade Bootloader…", "busy");
+  setStatus(tr("Loading the bootloader…", "Lade Bootloader…"), "busy");
   // tracing off: it hex-dumps every packet to the console and into memory
   const transport = new Transport(port, false);
   const esploader = new ESPLoader({ transport, baudrate: 921600, terminal: loaderTerminal });
@@ -1861,7 +1917,7 @@ async function openEspLoader(port) {
     await closeTransport(transport);
     if (err?.name === "InvalidStateError" || err?.message?.includes("already open")) throw err;
     console.error(err);
-    throw new Error(BOOTLOADER_HELP);
+    throw new Error(bootloaderHelp());
   }
   return { transport, esploader };
 }
@@ -1881,7 +1937,7 @@ async function closeTransport(transport) {
  */
 async function confirmFirmwareStart(port, label, expected) {
   setProgress(null);
-  setStatus(`${label} ist geschrieben. Drücke jetzt kurz die Reset-Taste am E-Paper, damit sie startet…`, "busy");
+  setStatus(tr(`${label} is written. Briefly press the reset button on the e-paper now, so that it starts…`, `${label} ist geschrieben. Drücke jetzt kurz die Reset-Taste am E-Paper, damit sie startet…`), "busy");
   let boot = null;
   try {
     boot = await readBootLog(port);
@@ -1889,18 +1945,18 @@ async function confirmFirmwareStart(port, label, expected) {
     console.warn("Boot log:", err);
   }
   if (!boot) {
-    setStatus(`${label} ist geschrieben, der Start wurde aber nicht erkannt. Drücke die Reset-Taste und verbinde dich per Bluetooth: Die Geräteleiste zeigt dann die laufende Firmware.`, "warn");
-    return { title: "Geschrieben, Start nicht geprüft" };
+    setStatus(tr(`${label} is written, but its start was not detected. Press the reset button and connect via Bluetooth: the device bar then shows the running firmware.`, `${label} ist geschrieben, der Start wurde aber nicht erkannt. Drücke die Reset-Taste und verbinde dich per Bluetooth: Die Geräteleiste zeigt dann die laufende Firmware.`), "warn");
+    return { title: tr("Written, start not checked", "Geschrieben, Start nicht geprüft") };
   }
 
-  const running = `${boot.offline ? "Offline" : "Cloud"}-Firmware v${boot.version}`;
+  const running = tr(`${boot.offline ? "offline" : "cloud"} firmware v${boot.version}`, `${boot.offline ? "Offline" : "Cloud"}-Firmware v${boot.version}`);
   const rightSlot = boot.slot === null || boot.slot === "app0";
   const rightFirmware = !expected || (expected.offline === boot.offline && (!expected.version || expected.version === boot.version));
   if (!rightSlot || !rightFirmware) {
-    throw new Error(`Auf dem E-Paper startet die ${running}${boot.slot ? ` (${boot.slot})` : ""}, nicht die eben geflashte Firmware. Bitte erneut flashen.`);
+    throw new Error(tr(`The e-paper starts the ${running}${boot.slot ? ` (${boot.slot})` : ""}, not the firmware that was just flashed. Please flash again.`, `Auf dem E-Paper startet die ${running}${boot.slot ? ` (${boot.slot})` : ""}, nicht die eben geflashte Firmware. Bitte erneut flashen.`));
   }
-  const next = boot.offline ? "Verbinde dich jetzt per Bluetooth. Wird das E-Paper nicht gefunden, drücke vorher noch einmal die Reset-Taste." : CLOUD_NEXT_STEP;
-  setStatus(`✅ Die ${running} läuft auf dem E-Paper. ${next}`, "ok");
+  const next = boot.offline ? tr("Connect via Bluetooth now. If the e-paper is not found, press the reset button once more first.", "Verbinde dich jetzt per Bluetooth. Wird das E-Paper nicht gefunden, drücke vorher noch einmal die Reset-Taste.") : cloudNextStep();
+  setStatus(tr(`✅ The ${running} is running on the e-paper. ${next}`, `✅ Die ${running} läuft auf dem E-Paper. ${next}`), "ok");
   return undefined;
 }
 
@@ -1916,7 +1972,7 @@ async function flashSerial(buffer, address, label, port, expected = null) {
       fileArray.push({ data: new Uint8Array(OTADATA_SIZE).fill(0xff), address: OTADATA_ADDRESS });
     }
 
-    setStatus(`Flashe ${label}…`, "busy");
+    setStatus(tr(`Flashing ${label}…`, `Flashe ${label}…`), "busy");
     await esploader.writeFlash({
       fileArray,
       flashMode: "keep",
@@ -1928,7 +1984,7 @@ async function flashSerial(buffer, address, label, port, expected = null) {
         if (fileIndex !== 0) return; // otadata: a few bytes
         const percent = Math.round((written / total) * 100);
         setProgress(percent);
-        setStatus(`Flashe ${label} per USB: ${percent}%...`, "busy");
+        setStatus(tr(`Flashing ${label} via USB: ${percent}%...`, `Flashe ${label} per USB: ${percent}%...`), "busy");
       },
     });
 
@@ -1947,7 +2003,7 @@ async function flashSerial(buffer, address, label, port, expected = null) {
   }
 
   if (address === APP_ADDRESS) return confirmFirmwareStart(port, label, expected);
-  setStatus(`✅ ${label} erfolgreich geflasht! Drücke jetzt den Reset-Knopf am E-Paper, um zu starten.`, "ok");
+  setStatus(tr(`✅ ${label} flashed successfully! Press the reset button on the e-paper now to start it.`, `✅ ${label} erfolgreich geflasht! Drücke jetzt den Reset-Knopf am E-Paper, um zu starten.`), "ok");
   return undefined;
 }
 
@@ -1960,7 +2016,7 @@ function openUsbFlashDialog(buffer, filename, fileSizeStr, address, label) {
   pendingUsbFlash = { buffer, address, label };
 
   usbFlashTitle.textContent = `USB-Flashing: ${label}`;
-  usbFlashDescription.textContent = `Bereit zum Flashen an Adresse ${addressHex}.`;
+  usbFlashDescription.textContent = tr(`Ready to flash at address ${addressHex}.`, `Bereit zum Flashen an Adresse ${addressHex}.`);
   usbFlashFileName.textContent = filename;
   usbFlashFileSize.textContent = fileSizeStr;
   usbFlashTargetAddress.textContent = addressHex;
@@ -1977,7 +2033,7 @@ btnConfirmUsbFlash.addEventListener("click", async () => {
   closeDialog(usbFlashDialog);
   if (!port || !job) return;
 
-  await runTransfer({ title: `${job.label} wird geflasht`, successTitle: "Erfolgreich geflasht", failTitle: "USB-Flash fehlgeschlagen", stickySuccess: true }, () => flashSerial(job.buffer, job.address, job.label, port));
+  await runTransfer({ title: tr(`Flashing ${job.label}`, `${job.label} wird geflasht`), successTitle: tr("Flashed successfully", "Erfolgreich geflasht"), failTitle: tr("USB flash failed", "USB-Flash fehlgeschlagen"), stickySuccess: true }, () => flashSerial(job.buffer, job.address, job.label, port));
 });
 
 // ---------------------------------------------------------------------------
@@ -1989,7 +2045,7 @@ let cloudFwRequest = 0;
 
 async function checkCloudFw() {
   const request = ++cloudFwRequest; // a newer request (device type changed) wins
-  otaVersion.textContent = "wird geladen…";
+  otaVersion.textContent = tr("loading…", "wird geladen…");
   btnConfirmOta.disabled = true;
   currentOtaUrl = null;
   try {
@@ -2007,11 +2063,11 @@ async function checkCloudFw() {
       isFallback = true;
     }
 
-    if (!res.ok) throw new Error("JSON konnte nicht geladen werden.");
+    if (!res.ok) throw new Error(tr("Could not load the JSON.", "JSON konnte nicht geladen werden."));
     const data = await res.json();
     if (request !== cloudFwRequest) return;
 
-    otaVersion.textContent = data.version || data.date || "Verfügbar";
+    otaVersion.textContent = data.version || data.date || tr("Available", "Verfügbar");
 
     // If we fell back to the remote server, use the remote binary URL
     if (isFallback) {
@@ -2022,7 +2078,7 @@ async function checkCloudFw() {
     btnConfirmOta.disabled = false;
   } catch (e) {
     if (request !== cloudFwRequest) return;
-    otaVersion.textContent = "Fehler (" + e.message + ")";
+    otaVersion.textContent = tr("Error (", "Fehler (") + e.message + ")";
   }
 }
 
@@ -2038,7 +2094,7 @@ function prepareDeviceSelect(select) {
 }
 
 async function downloadFirmware(res, what) {
-  if (!res.ok) throw new Error(`${what} konnte nicht geladen werden (HTTP ${res.status}).`);
+  if (!res.ok) throw new Error(tr(`Could not load ${what} (HTTP ${res.status}).`, `${what} konnte nicht geladen werden (HTTP ${res.status}).`));
   const buffer = new Uint8Array(await res.arrayBuffer());
   await validateEsp32FirmwareBinary(buffer);
   return buffer;
@@ -2068,12 +2124,12 @@ btnConfirmOta.addEventListener("click", async () => {
   closeDialog(otaDialog);
   if (!url) return;
 
-  await runTransfer({ title: "Cloud-Firmware wird installiert", abortable: method === "ble", successTitle: "Firmware installiert", failTitle: "Firmware-Update fehlgeschlagen", stickySuccess: true }, async () => {
-    setStatus("Lade Cloud-Firmware herunter…", "busy");
-    const buffer = await downloadFirmware(await fetchWithProxy(url), "Die Cloud-Firmware");
+  await runTransfer({ title: tr("Installing the cloud firmware", "Cloud-Firmware wird installiert"), abortable: method === "ble", successTitle: tr("Firmware installed", "Firmware installiert"), failTitle: tr("Firmware update failed", "Firmware-Update fehlgeschlagen"), stickySuccess: true }, async () => {
+    setStatus(tr("Downloading the cloud firmware…", "Lade Cloud-Firmware herunter…"), "busy");
+    const buffer = await downloadFirmware(await fetchWithProxy(url), tr("the cloud firmware", "Die Cloud-Firmware"));
 
     if (method === "ble") {
-      await bleInterface.uploadFirmware(buffer, CLOUD_NEXT_STEP);
+      await bleInterface.uploadFirmware(buffer, cloudNextStep());
     } else {
       return flashSerial(buffer, APP_ADDRESS, "Original Cloud Firmware", port, { offline: false });
     }
@@ -2105,8 +2161,8 @@ btnConfirmOfflineOta.addEventListener("click", async () => {
   }
   closeDialog(otaOfflineDialog);
 
-  await runTransfer({ title: "Offline-Firmware wird installiert", abortable: method === "ble", successTitle: "Firmware installiert", failTitle: "Firmware-Update fehlgeschlagen", stickySuccess: true }, async () => {
-    setStatus("Lade Offline-Firmware herunter…", "busy");
+  await runTransfer({ title: tr("Installing the offline firmware", "Offline-Firmware wird installiert"), abortable: method === "ble", successTitle: tr("Firmware installed", "Firmware installiert"), failTitle: tr("Firmware update failed", "Firmware-Update fehlgeschlagen"), stickySuccess: true }, async () => {
+    setStatus(tr("Downloading the offline firmware…", "Lade Offline-Firmware herunter…"), "busy");
     let res = await fetch(`./firmware_offline_${type}.bin`);
 
     const isHtml = res.ok && res.headers.get("content-type")?.includes("text/html");
@@ -2114,10 +2170,10 @@ btnConfirmOfflineOta.addEventListener("click", async () => {
       console.log("Local offline firmware fetch failed or returned HTML. Trying remote fallback...");
       res = await fetchWithProxy(`${PUBLIC_SITE_URL}${IS_DEV_CHANNEL ? "dev/" : ""}firmware_offline_${type}.bin`);
     }
-    const buffer = await downloadFirmware(res, "Die Offline-Firmware");
+    const buffer = await downloadFirmware(res, tr("the offline firmware", "Die Offline-Firmware"));
 
     if (method === "ble") {
-      await bleInterface.uploadFirmware(buffer, RECONNECT_NEXT_STEP);
+      await bleInterface.uploadFirmware(buffer, reconnectNextStep());
     } else {
       // a local build may load the firmware of the published site: its version is not known here
       return flashSerial(buffer, APP_ADDRESS, "Offline Firmware", port, { offline: true, version: RELEASE_CHANNEL === "local" ? null : EXPECTED_FW_VERSION });
@@ -2145,24 +2201,24 @@ fwInput.addEventListener("change", async (e) => {
     await validateEsp32FirmwareBinary(buffer);
   } catch (err) {
     console.error(err);
-    setStatus("Ungültige Firmware-Datei: " + err.message, "err");
-    await showMessage({ title: "Ungültige Firmware-Datei", tone: "err", text: err.message, detail: file.name });
+    setStatus(tr("Invalid firmware file: ", "Ungültige Firmware-Datei: ") + err.message, "err");
+    await showMessage({ title: tr("Invalid firmware file", "Ungültige Firmware-Datei"), tone: "err", text: err.message, detail: file.name });
     return;
   }
 
   if (state.otaMethod === "ble") {
     if (!(await ensureBleConnected())) return;
     const confirmed = await showMessage({
-      title: "Eigene Firmware flashen?",
+      title: tr("Flash custom firmware?", "Eigene Firmware flashen?"),
       tone: "warn",
-      text: "Die Datei wird per Bluetooth auf das verbundene E-Paper übertragen und ersetzt die laufende Firmware.",
+      text: tr("The file is sent to the connected e-paper via Bluetooth and replaces the running firmware.", "Die Datei wird per Bluetooth auf das verbundene E-Paper übertragen und ersetzt die laufende Firmware."),
       detail: `${file.name} · ${(file.size / 1024).toFixed(1)} KB`,
-      okLabel: "Ja, flashen",
-      cancelLabel: "Abbrechen",
+      okLabel: tr("Yes, flash", "Ja, flashen"),
+      cancelLabel: tr("Cancel", "Abbrechen"),
       okVariant: "signal",
     });
     if (!confirmed) return;
-    await runTransfer({ title: "Firmware wird installiert", abortable: true, successTitle: "Firmware installiert", failTitle: "Firmware-Update fehlgeschlagen", stickySuccess: true }, () => bleInterface.uploadFirmware(buffer, RECONNECT_NEXT_STEP));
+    await runTransfer({ title: tr("Installing firmware", "Firmware wird installiert"), abortable: true, successTitle: tr("Firmware installed", "Firmware installiert"), failTitle: tr("Firmware update failed", "Firmware-Update fehlgeschlagen"), stickySuccess: true }, () => bleInterface.uploadFirmware(buffer, reconnectNextStep()));
   } else {
     openUsbFlashDialog(buffer, file.name, (file.size / 1024).toFixed(1) + " KB", APP_ADDRESS, "Firmware");
   }
@@ -2182,16 +2238,16 @@ spiffsInput.addEventListener("change", async (e) => {
   if (file.size === 0 || file.size > SPIFFS_SIZE) {
     // Anything larger would be written past the partition into the coredump area.
     await showMessage({
-      title: "Datei passt nicht in die SPIFFS-Partition",
+      title: tr("The file does not fit into the SPIFFS partition", "Datei passt nicht in die SPIFFS-Partition"),
       tone: "err",
-      text: `Die Partition ist ${SPIFFS_SIZE / 1024} KB groß. Bitte wähle das Zertifikat-Backup (.bin) dieses Geräts.`,
+      text: tr(`The partition holds ${SPIFFS_SIZE / 1024} KB. Please choose the certificate backup (.bin) of this device.`, `Die Partition ist ${SPIFFS_SIZE / 1024} KB groß. Bitte wähle das Zertifikat-Backup (.bin) dieses Geräts.`),
       detail: `${file.name} · ${(file.size / 1024).toFixed(1)} KB`,
     });
     return;
   }
 
   const buffer = new Uint8Array(await file.arrayBuffer());
-  openUsbFlashDialog(buffer, file.name, (file.size / 1024).toFixed(1) + " KB", SPIFFS_ADDRESS, "SPIFFS (Zertifikat)");
+  openUsbFlashDialog(buffer, file.name, (file.size / 1024).toFixed(1) + " KB", SPIFFS_ADDRESS, tr("SPIFFS (certificate)", "SPIFFS (Zertifikat)"));
 });
 
 async function backupSpiffsSerial(port) {
@@ -2201,11 +2257,11 @@ async function backupSpiffsSerial(port) {
     transport = loader.transport;
     const esploader = loader.esploader;
 
-    setStatus("Lese SPIFFS Zertifikat-Partition aus…", "busy");
+    setStatus(tr("Reading the SPIFFS certificate partition…", "Lese SPIFFS Zertifikat-Partition aus…"), "busy");
     const spiffsData = await esploader.readFlash(SPIFFS_ADDRESS, SPIFFS_SIZE, (packet, current, total) => {
       const percent = Math.round((current / total) * 100);
       setProgress(percent);
-      setStatus(`Lese SPIFFS Zertifikate: ${percent}% (${Math.round(current / 1024)} KB / ${Math.round(total / 1024)} KB)...`, "busy");
+      setStatus(tr(`Reading SPIFFS certificates: ${percent}% (${Math.round(current / 1024)} KB / ${Math.round(total / 1024)} KB)...`, `Lese SPIFFS Zertifikate: ${percent}% (${Math.round(current / 1024)} KB / ${Math.round(total / 1024)} KB)...`), "busy");
     });
 
     // Detect EPD number (e.g. epd7-3485188f1dc8) from SPIFFS partition data or chip MAC
@@ -2250,7 +2306,7 @@ async function backupSpiffsSerial(port) {
     const filename = epdNumber ? `spiffs_backup_${epdNumber}_${dateStr}.bin` : `spiffs_certificates_backup_${dateStr}.bin`;
     downloadBlob(new Blob([spiffsData], { type: "application/octet-stream" }), filename);
 
-    setStatus(`✅ SPIFFS Zertifikate erfolgreich heruntergeladen (${filename}, 256 KB)!`, "ok");
+    setStatus(tr(`✅ SPIFFS certificates downloaded successfully (${filename}, 256 KB)!`, `✅ SPIFFS Zertifikate erfolgreich heruntergeladen (${filename}, 256 KB)!`), "ok");
   } catch (err) {
     console.error("Backup SPIFFS Error:", err);
     throw new Error(describeSerialError(err));
@@ -2267,7 +2323,7 @@ btnConfirmUsbBackup.addEventListener("click", async () => {
   closeDialog(usbBackupDialog);
   if (!port) return;
 
-  await runTransfer({ title: "Zertifikate werden gesichert", successTitle: "Backup gespeichert", failTitle: "Backup fehlgeschlagen", stickySuccess: true }, () => backupSpiffsSerial(port));
+  await runTransfer({ title: tr("Backing up certificates", "Zertifikate werden gesichert"), successTitle: tr("Backup saved", "Backup gespeichert"), failTitle: tr("Backup failed", "Backup fehlgeschlagen"), stickySuccess: true }, () => backupSpiffsSerial(port));
 });
 
 // ---------------------------------------------------------------------------
@@ -2293,7 +2349,7 @@ function appendSerialLog(text) {
 
 function updateSerialMonitorUi() {
   const active = Boolean(serialMonitor);
-  btnToggleSerialMonitor.textContent = active ? "Stoppen" : "Starten";
+  btnToggleSerialMonitor.textContent = active ? tr("Stop", "Stoppen") : tr("Start", "Starten");
   btnToggleSerialMonitor.classList.toggle("btn-neu-danger-text", active);
 }
 
@@ -2324,7 +2380,7 @@ async function connectSerialMonitor() {
     await port.open({ baudRate: 115200 });
   } catch (err) {
     console.error("Serial Monitor Error:", err);
-    setStatus("Serieller Monitor: " + describeSerialError(err), "err");
+    setStatus(tr("Serial monitor: ", "Serieller Monitor: ") + describeSerialError(err), "err");
     return;
   }
 
@@ -2334,7 +2390,7 @@ async function connectSerialMonitor() {
   serialMonitor = { port, reader, closed };
   serialLogBox.hidden = false;
   updateSerialMonitorUi();
-  setStatus("Serieller Monitor verbunden (115200 Baud).", "ok");
+  setStatus(tr("Serial monitor connected (115200 baud).", "Serieller Monitor verbunden (115200 Baud)."), "ok");
 
   try {
     while (true) {
@@ -2344,7 +2400,7 @@ async function connectSerialMonitor() {
     }
   } catch (err) {
     console.error("Serial Monitor Error:", err);
-    setStatus("Serieller Monitor: Verbindung verloren (" + err.message + ").", "warn");
+    setStatus(tr("Serial monitor: connection lost (", "Serieller Monitor: Verbindung verloren (") + err.message + ").", "warn");
   } finally {
     // also reached when the device is unplugged
     await disconnectSerialMonitor();
@@ -2354,7 +2410,7 @@ async function connectSerialMonitor() {
 btnToggleSerialMonitor.addEventListener("click", async () => {
   if (serialMonitor) {
     await disconnectSerialMonitor();
-    setStatus("Serieller Monitor getrennt.", "idle");
+    setStatus(tr("Serial monitor disconnected.", "Serieller Monitor getrennt."), "idle");
   } else {
     await connectSerialMonitor();
   }
@@ -2369,7 +2425,7 @@ btnClearSerialLog.addEventListener("click", () => {
 // Release channel (stable "main" / preview "dev")
 // ---------------------------------------------------------------------------
 
-const CHANNEL_LABEL = { main: "Stabil", dev: "Vorschau" };
+const channelLabel = (channel) => (channel === "dev" ? tr("Preview", "Vorschau") : tr("Stable", "Stabil"));
 const versionDialog = $("versionDialog");
 
 /** main is published at the site root, dev in ./dev/ below it. */
@@ -2390,8 +2446,8 @@ function describeBuild(channel, info) {
 function openVersionDialog() {
   if (state.busy) return;
   const notes = [];
-  if (state.conn !== "disconnected") notes.push("Beim Wechsel wird die Bluetooth-Verbindung getrennt – danach einfach neu verbinden.");
-  if (state.hasImage) notes.push("Das geladene Bild muss neu ausgewählt werden.");
+  if (state.conn !== "disconnected") notes.push(tr("Switching ends the Bluetooth connection – just connect again afterwards.", "Beim Wechsel wird die Bluetooth-Verbindung getrennt – danach einfach neu verbinden."));
+  if (state.hasImage) notes.push(tr("The loaded image has to be chosen again.", "Das geladene Bild muss neu ausgewählt werden."));
   const note = $("versionSwitchNote");
   note.textContent = notes.join(" ");
   note.hidden = notes.length === 0;
@@ -2406,11 +2462,27 @@ function switchChannel(target) {
   location.href = channelUrl(target).href + location.hash;
 }
 
+let channelSwitchReady = false; // the other version is deployed: version button and dialog are set up
+
+/** Texts about the release channel that depend on the language. */
+function renderChannelTexts() {
+  const ownInfo = { fwVersion: EXPECTED_FW_VERSION, commit: BUILD_COMMIT };
+  $("buildInfo").textContent = "Version: " + (RELEASE_CHANNEL === "local" ? [tr("Local build", "Lokaler Build"), `v${EXPECTED_FW_VERSION}`].join(" · ") : `${channelLabel(RELEASE_CHANNEL)} (${describeBuild(RELEASE_CHANNEL, ownInfo)})`);
+  if (!channelSwitchReady) return;
+  for (const [channel, btn] of [
+    ["main", $("btnChannelMain")],
+    ["dev", $("btnChannelDev")],
+  ]) {
+    const current = channel === RELEASE_CHANNEL;
+    btn.setAttribute("aria-label", `${channelLabel(channel)} (${channel})${current ? tr(" – currently open", " – aktuell geöffnet") : tr(" – switch now", " – jetzt wechseln")}`);
+  }
+  $("btnVersion").setAttribute("aria-label", tr(`Version: ${channelLabel(RELEASE_CHANNEL)} (${RELEASE_CHANNEL}). Switch version`, `Version: ${channelLabel(RELEASE_CHANNEL)} (${RELEASE_CHANNEL}). Version wechseln`));
+}
+
 async function initReleaseChannel() {
   const ownInfo = { fwVersion: EXPECTED_FW_VERSION, commit: BUILD_COMMIT };
-  const buildInfo = $("buildInfo");
-  buildInfo.textContent = "Version: " + (RELEASE_CHANNEL === "local" ? ["Lokaler Build", `v${EXPECTED_FW_VERSION}`].join(" · ") : `${CHANNEL_LABEL[RELEASE_CHANNEL]} (${describeBuild(RELEASE_CHANNEL, ownInfo)})`);
-  buildInfo.hidden = false;
+  renderChannelTexts();
+  $("buildInfo").hidden = false;
 
   if (RELEASE_CHANNEL === "local") return; // nothing to switch to
 
@@ -2445,9 +2517,7 @@ async function initReleaseChannel() {
     ["main", $("btnChannelMain")],
     ["dev", $("btnChannelDev")],
   ]) {
-    const current = channel === RELEASE_CHANNEL;
-    btn.setAttribute("aria-pressed", String(current));
-    btn.setAttribute("aria-label", `${CHANNEL_LABEL[channel]} (${channel})${current ? " – aktuell geöffnet" : " – jetzt wechseln"}`);
+    btn.setAttribute("aria-pressed", String(channel === RELEASE_CHANNEL));
     btn.addEventListener("click", () => switchChannel(channel));
   }
   $("btnCloseVersion").addEventListener("click", () => closeDialog(versionDialog));
@@ -2455,9 +2525,10 @@ async function initReleaseChannel() {
   const btnVersion = $("btnVersion");
   $("versionLabel").textContent = IS_DEV_CHANNEL ? "Dev" : "Main";
   btnVersion.dataset.channel = RELEASE_CHANNEL; // dev: amber
-  btnVersion.setAttribute("aria-label", `Version: ${CHANNEL_LABEL[RELEASE_CHANNEL]} (${RELEASE_CHANNEL}). Version wechseln`);
   btnVersion.hidden = false;
   btnVersion.addEventListener("click", openVersionDialog);
+  channelSwitchReady = true;
+  renderChannelTexts();
 
   if (IS_DEV_CHANNEL) {
     const bannerSwitch = $("btnChannelBannerSwitch");
@@ -2527,7 +2598,7 @@ $("btnInstallLater").addEventListener("click", () => {
 window.addEventListener("appinstalled", () => {
   installPrompt = null;
   installBanner.hidden = true;
-  setStatus("Die App ist installiert und liegt jetzt auf dem Startbildschirm.", "ok");
+  setStatus(tr("The app is installed and is now on your home screen.", "Die App ist installiert und liegt jetzt auf dem Startbildschirm."), "ok");
 });
 
 // ---------------------------------------------------------------------------
@@ -2537,15 +2608,16 @@ window.addEventListener("appinstalled", () => {
 initNavigation();
 initDialogs();
 initCollapsibles();
-// Links to one section of the help open that section.
-document.querySelectorAll("[data-help-target]").forEach((link) => {
-  link.addEventListener("click", (e) => {
-    e.preventDefault();
-    const section = $(link.dataset.helpTarget).closest("[data-collapsible]");
-    navigate("hilfe");
-    setCollapsible(section, true);
-    section.scrollIntoView({ block: "start" });
-  });
+// Links to one section of the help open that section. Delegated: switching the language
+// replaces the markup around such a link (data-de-html).
+document.addEventListener("click", (e) => {
+  const link = e.target.closest?.("[data-help-target]");
+  if (!link) return;
+  e.preventDefault();
+  const section = $(link.dataset.helpTarget).closest("[data-collapsible]");
+  navigate("hilfe");
+  setCollapsible(section, true);
+  section.scrollIntoView({ block: "start" });
 });
 // With room for two columns the picture settings stand open next to the picture.
 if (window.matchMedia("(min-width: 900px)").matches) {
@@ -2553,6 +2625,23 @@ if (window.matchMedia("(min-width: 900px)").matches) {
 }
 renderPaletteEditor();
 updateSliderOutputs();
+updateTimeoutHint();
+updatePageTitle();
 setOtaMode("ble");
 syncUi();
 initReleaseChannel();
+
+// The static texts switch by themselves (i18n.js). These are written by the code.
+onLanguageChange(() => {
+  syncUi();
+  updatePageTitle();
+  renderTelemetry();
+  if (lastVersionInfo && bleInterface.isConnected) updateFirmwareVersionUI(lastVersionInfo.versionInfo);
+  renderWifiInfo();
+  updateTimeoutHint();
+  updateDisplaySelectTitle();
+  setSimulationAvailable(previewStage.classList.contains("has-simulation"));
+  renderPaletteEditor();
+  updateSerialMonitorUi();
+  renderChannelTexts();
+});

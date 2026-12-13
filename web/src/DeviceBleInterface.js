@@ -1,3 +1,5 @@
+import { tr } from "./i18n.js";
+
 export const MAX_OTA_FW_SIZE = 0x1d0000; // 1.900.544 Bytes (app0/app1 in part.csv)
 export const MIN_OTA_FW_SIZE = 65536;
 const DISPLAY_BUSY_WAIT_S = 90; // a display refresh takes up to about 45 s
@@ -6,33 +8,33 @@ export async function validateEsp32FirmwareBinary(buffer) {
   const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
 
   if (bytes.length < MIN_OTA_FW_SIZE) {
-    throw new Error(`Ungültige Firmware-Datei: Datei ist zu klein (${(bytes.length / 1024).toFixed(1)} KB).`);
+    throw new Error(tr(`Invalid firmware file: the file is too small (${(bytes.length / 1024).toFixed(1)} KB).`, `Ungültige Firmware-Datei: Datei ist zu klein (${(bytes.length / 1024).toFixed(1)} KB).`));
   }
   if (bytes.length > MAX_OTA_FW_SIZE) {
-    throw new Error(`Firmware-Datei ist zu groß (${(bytes.length / 1024).toFixed(1)} KB, maximal ${(MAX_OTA_FW_SIZE / 1024).toFixed(0)} KB für die OTA-Partition).`);
+    throw new Error(tr(`The firmware file is too large (${(bytes.length / 1024).toFixed(1)} KB, at most ${(MAX_OTA_FW_SIZE / 1024).toFixed(0)} KB for the OTA partition).`, `Firmware-Datei ist zu groß (${(bytes.length / 1024).toFixed(1)} KB, maximal ${(MAX_OTA_FW_SIZE / 1024).toFixed(0)} KB für die OTA-Partition).`));
   }
 
   // ESP32 Image Header Magic (0xE9)
   if (bytes[0] !== 0xe9) {
     if (bytes[0] === 0x3c || bytes[0] === 0x7b) {
-      throw new Error("Ungültige Firmware-Datei: Statt einer Binärdatei wurde Text/HTML geladen (evtl. 404-Fehler).");
+      throw new Error(tr("Invalid firmware file: text/HTML was loaded instead of a binary file (maybe a 404 error).", "Ungültige Firmware-Datei: Statt einer Binärdatei wurde Text/HTML geladen (evtl. 404-Fehler)."));
     }
     if (bytes[0] === 0x50 && bytes[1] === 0x4b) {
-      throw new Error("Ungültige Firmware-Datei: ZIP-Archiv erkannt. Bitte entpacke zuerst die .bin-Datei.");
+      throw new Error(tr("Invalid firmware file: this is a ZIP archive. Please unpack the .bin file first.", "Ungültige Firmware-Datei: ZIP-Archiv erkannt. Bitte entpacke zuerst die .bin-Datei."));
     }
-    throw new Error(`Ungültige Firmware-Datei: Kein gültiger ESP32-Image-Header (Magic 0x${bytes[0].toString(16).padStart(2, "0")} statt 0xe9).`);
+    throw new Error(tr(`Invalid firmware file: no valid ESP32 image header (magic 0x${bytes[0].toString(16).padStart(2, "0")} instead of 0xe9).`, `Ungültige Firmware-Datei: Kein gültiger ESP32-Image-Header (Magic 0x${bytes[0].toString(16).padStart(2, "0")} statt 0xe9).`));
   }
 
   // ESP32-C6 Chip ID (uint16 LE an Offset 12 == 0x000D)
   const chipId = bytes[12] | (bytes[13] << 8);
   if (chipId !== 0x000d) {
-    throw new Error(`Falsche Ziel-Hardware in Firmware-Datei (Chip-ID 0x${chipId.toString(16)}, erwartet ESP32-C6 / 0x000d).`);
+    throw new Error(tr(`Wrong target hardware in the firmware file (chip ID 0x${chipId.toString(16)}, expected ESP32-C6 / 0x000d).`, `Falsche Ziel-Hardware in Firmware-Datei (Chip-ID 0x${chipId.toString(16)}, erwartet ESP32-C6 / 0x000d).`));
   }
 
   // ESP_APP_DESC_MAGIC_WORD (uint32 LE an Offset 32 == 0xABCD5432) – unterscheidet App-Image (0x10000) von Bootloader/Merged-Image (0x0)
   const appDescMagic = (bytes[32] | (bytes[33] << 8) | (bytes[34] << 16) | (bytes[35] << 24)) >>> 0;
   if (appDescMagic !== 0xabcd5432) {
-    throw new Error("Ungültiges App-Image: Dies scheint ein Bootloader- oder Komplett-Image (0x0) bzw. eine SPIFFS-Datei zu sein. Bitte verwende das App-Image (firmware.bin).");
+    throw new Error(tr("Invalid app image: this looks like a bootloader or complete image (0x0) or a SPIFFS file. Please use the app image (firmware.bin).", "Ungültiges App-Image: Dies scheint ein Bootloader- oder Komplett-Image (0x0) bzw. eine SPIFFS-Datei zu sein. Bitte verwende das App-Image (firmware.bin)."));
   }
 
   // Falls SHA-256 angehängt ist (hash_appended == 1 an Offset 23), vor dem Upload kryptografisch prüfen
@@ -43,7 +45,7 @@ export async function validateEsp32FirmwareBinary(buffer) {
     const actualHash = new Uint8Array(digestBuf);
     for (let i = 0; i < 32; i++) {
       if (actualHash[i] !== expectedHash[i]) {
-        throw new Error("Firmware-Datei ist beschädigt (SHA-256 Prüfsumme ungültig). Bitte lade die Datei erneut herunter.");
+        throw new Error(tr("The firmware file is damaged (invalid SHA-256 checksum). Please download it again.", "Firmware-Datei ist beschädigt (SHA-256 Prüfsumme ungültig). Bitte lade die Datei erneut herunter."));
       }
     }
   }
@@ -164,7 +166,7 @@ export class DeviceBleInterface {
 
   async connect() {
     if (!DeviceBleInterface.isSupported()) {
-      this.onStatusChange("Dieser Browser unterstützt kein Web Bluetooth. Nutze Chrome, Edge oder Opera.", "err");
+      this.onStatusChange(tr("This browser does not support Web Bluetooth. Use Chrome, Edge or Opera.", "Dieser Browser unterstützt kein Web Bluetooth. Nutze Chrome, Edge oder Opera."), "err");
       return;
     }
     try {
@@ -189,7 +191,7 @@ export class DeviceBleInterface {
         }
       }
       this._setState("connecting");
-      this.onStatusChange("Fordere Bluetooth-Kopplung an...", "busy");
+      this.onStatusChange(tr("Requesting Bluetooth pairing...", "Fordere Bluetooth-Kopplung an..."), "busy");
       this.bleDevice = await navigator.bluetooth.requestDevice({
         filters: [{ namePrefix: "epd" }],
         optionalServices: [this.SETTINGS_SERVICE_UUID, this.WIFI_SERVICE_UUID, this.DEVICE_DATA_SERVICE_UUID],
@@ -204,11 +206,11 @@ export class DeviceBleInterface {
       this._setState("disconnected");
       if (error?.name === "NotFoundError") {
         // The user closed the device chooser.
-        this.onStatusChange("Geräteauswahl abgebrochen.", "warn");
+        this.onStatusChange(tr("Device selection cancelled.", "Geräteauswahl abgebrochen."), "warn");
       } else if (error?.name === "SecurityError") {
-        this.onStatusChange("Bluetooth ist nur über HTTPS (oder localhost) verfügbar.", "err");
+        this.onStatusChange(tr("Bluetooth is only available over HTTPS (or localhost).", "Bluetooth ist nur über HTTPS (oder localhost) verfügbar."), "err");
       } else {
-        this.onStatusChange("Kopplung fehlgeschlagen: " + (error?.message || error), "err");
+        this.onStatusChange(tr("Pairing failed: ", "Kopplung fehlgeschlagen: ") + (error?.message || error), "err");
       }
     }
   }
@@ -223,12 +225,12 @@ export class DeviceBleInterface {
 
     try {
       this._setState(this.reconnectAttempts > 0 ? "reconnecting" : "connecting");
-      this.onStatusChange(`Verbinde zu GATT Server... ${this.reconnectAttempts > 0 ? `(Versuch ${this.reconnectAttempts})` : ""}`, "busy");
+      this.onStatusChange(tr(`Connecting to GATT server... ${this.reconnectAttempts > 0 ? `(attempt ${this.reconnectAttempts})` : ""}`, `Verbinde zu GATT Server... ${this.reconnectAttempts > 0 ? `(Versuch ${this.reconnectAttempts})` : ""}`), "busy");
       const server = await this.bleDevice.gatt.connect();
-      if (this.manualDisconnect) throw new Error("Verbindungsaufbau abgebrochen");
+      if (this.manualDisconnect) throw new Error(tr("Connection attempt cancelled", "Verbindungsaufbau abgebrochen"));
       this.reconnectAttempts = 0;
 
-      this.onStatusChange("Lade Services...", "busy");
+      this.onStatusChange(tr("Loading services...", "Lade Services..."), "busy");
       this.deviceFirmwareVersion = null;
       this.deviceFirmwareType = null;
       this.settingsService = await server.getPrimaryService(this.SETTINGS_SERVICE_UUID);
@@ -262,7 +264,7 @@ export class DeviceBleInterface {
         fw: this.deviceFirmwareType,
         isPaperL: Boolean(this.isPaperL),
       });
-      this.onStatusChange("Erfolgreich Verbunden!", "ok");
+      this.onStatusChange(tr("Connected successfully!", "Erfolgreich Verbunden!"), "ok");
       this.onConnected(this.isPaperL);
     } catch (error) {
       console.error(error);
@@ -281,19 +283,19 @@ export class DeviceBleInterface {
         this.reconnectAttempts++;
         if (this.reconnectAttempts <= 12) {
           this._setState("reconnecting");
-          this.onStatusChange(`Verbindungsfehler. Reconnect in 5s... (${this.reconnectAttempts}/12)`, "warn");
+          this.onStatusChange(tr(`Connection error. Reconnecting in 5 s... (${this.reconnectAttempts}/12)`, `Verbindungsfehler. Reconnect in 5s... (${this.reconnectAttempts}/12)`), "warn");
           this._clearReconnect();
           this.reconnectInterval = setTimeout(() => {
             this.connectToGatt(this.isPaperL);
           }, 5000);
         } else {
           this._setState("disconnected");
-          this.onStatusChange("Verbindung endgültig verloren.", "err");
+          this.onStatusChange(tr("Connection lost for good.", "Verbindung endgültig verloren."), "err");
           this.onDisconnected();
         }
       } else {
         this._setState("disconnected");
-        this.onStatusChange("Verbindung abgebrochen oder getrennt.", "warn");
+        this.onStatusChange(tr("Connection cancelled or closed.", "Verbindung abgebrochen oder getrennt."), "warn");
         this.onDisconnected();
       }
     } finally {
@@ -316,25 +318,25 @@ export class DeviceBleInterface {
     if (!this.manualDisconnect) {
       this.reconnectAttempts = 1;
       this._setState("reconnecting");
-      this.onStatusChange(`Verbindung unterbrochen. Reconnect in 5s... (${this.reconnectAttempts}/12)`, "warn");
+      this.onStatusChange(tr(`Connection interrupted. Reconnecting in 5 s... (${this.reconnectAttempts}/12)`, `Verbindung unterbrochen. Reconnect in 5s... (${this.reconnectAttempts}/12)`), "warn");
       this.reconnectInterval = setTimeout(() => {
         this.connectToGatt(this.isPaperL);
       }, 5000);
     } else if (this.otaRebooting) {
       this.otaRebooting = false;
       this._setState("disconnected");
-      this.onStatusChange(`Firmware erfolgreich installiert! Das Gerät startet neu. ${this.otaNextStep}`.trim(), "ok");
+      this.onStatusChange(tr(`Firmware installed successfully! The device restarts. ${this.otaNextStep}`, `Firmware erfolgreich installiert! Das Gerät startet neu. ${this.otaNextStep}`).trim(), "ok");
     } else if (this.resetRebooting) {
       this.resetRebooting = false;
       this._setState("disconnected");
-      this.onStatusChange("Gerät wurde zurückgesetzt und startet neu.", "ok");
+      this.onStatusChange(tr("The device was reset and restarts.", "Gerät wurde zurückgesetzt und startet neu."), "ok");
     } else if (this.setupTimedOut) {
       this.setupTimedOut = false;
       this._setState("disconnected");
-      this.onStatusChange("Das E-Paper hat die Verbindung nach 10 Minuten ohne Eingabe beendet, um die Batterien zu schonen. Zum Weitermachen die Reset-Taste drücken und neu verbinden.", "warn");
+      this.onStatusChange(tr("The e-paper ended the connection after 10 minutes without input, to save its batteries. To continue, press the reset button and connect again.", "Das E-Paper hat die Verbindung nach 10 Minuten ohne Eingabe beendet, um die Batterien zu schonen. Zum Weitermachen die Reset-Taste drücken und neu verbinden."), "warn");
     } else {
       this._setState("disconnected");
-      this.onStatusChange("Gerät getrennt.", "warn");
+      this.onStatusChange(tr("Device disconnected.", "Gerät getrennt."), "warn");
     }
 
     // UI disconnect aufrufen
@@ -347,7 +349,7 @@ export class DeviceBleInterface {
     this._clearReconnect();
 
     if (this.bleDevice && this.bleDevice.gatt.connected) {
-      this.onStatusChange("Trenne Verbindung...", "busy");
+      this.onStatusChange(tr("Disconnecting...", "Trenne Verbindung..."), "busy");
 
       if (this.settingsService) {
         try {
@@ -370,13 +372,13 @@ export class DeviceBleInterface {
     } else if (this.connectionState !== "disconnected") {
       // Waiting for the next reconnect attempt: nothing is connected, just stop trying.
       this._setState("disconnected");
-      this.onStatusChange("Verbindungsversuch abgebrochen.", "warn");
+      this.onStatusChange(tr("Connection attempt cancelled.", "Verbindungsversuch abgebrochen."), "warn");
       this.onDisconnected();
     }
   }
 
   async readAllSettings() {
-    this.onStatusChange("Lese Geräteeinstellungen...", "busy");
+    this.onStatusChange(tr("Reading device settings...", "Lese Geräteeinstellungen..."), "busy");
     const settings = {};
 
     try {
@@ -582,14 +584,14 @@ export class DeviceBleInterface {
     if (!this.wifiService) return false;
 
     try {
-      this.onStatusChange("Speichere WLAN...", "busy");
+      this.onStatusChange(tr("Saving Wi-Fi...", "Speichere WLAN..."), "busy");
       const ssidChar = await this.wifiService.getCharacteristic(this.WIFI_SSID_UUID);
       await ssidChar.writeValue(this.encodeText(ssid));
 
       const passChar = await this.wifiService.getCharacteristic(this.WIFI_PASS_UUID);
       await passChar.writeValue(this.encodeText(password));
 
-      this.onStatusChange("Prüfe WLAN-Verbindung...", "busy");
+      this.onStatusChange(tr("Checking the Wi-Fi connection...", "Prüfe WLAN-Verbindung..."), "busy");
 
       const connectedChar = await this.deviceDataService.getCharacteristic(this.WIFI_CONNECTED_UUID);
       await new Promise((r) => setTimeout(r, 2000));
@@ -611,7 +613,7 @@ export class DeviceBleInterface {
 
       if (isConnected) {
         this.onWifiStatusChange(true);
-        this.onStatusChange("WLAN gespeichert & Erfolgreich Verbunden! ✅", "ok");
+        this.onStatusChange(tr("Wi-Fi saved and connected successfully! ✅", "WLAN gespeichert & Erfolgreich Verbunden! ✅"), "ok");
         try {
           const modeChar = await this.settingsService.getCharacteristic(this.MODE_UUID);
           await modeChar.writeValue(this.encodeText("1"));
@@ -620,12 +622,12 @@ export class DeviceBleInterface {
       } else {
         this.onWifiStatusChange(false);
         // The device stores the credentials only after a successful connection test.
-        this.onStatusChange("WLAN-Verbindung fehlgeschlagen – Zugangsdaten wurden nicht gespeichert (Passwort falsch?)", "err");
+        this.onStatusChange(tr("Wi-Fi connection failed – the credentials were not saved (wrong password?)", "WLAN-Verbindung fehlgeschlagen – Zugangsdaten wurden nicht gespeichert (Passwort falsch?)"), "err");
         return false;
       }
     } catch (e) {
       console.error(e);
-      this.onStatusChange("Fehler beim Speichern des WLANs.", "err");
+      this.onStatusChange(tr("Error while saving the Wi-Fi.", "Fehler beim Speichern des WLANs."), "err");
       return false;
     }
   }
@@ -637,7 +639,7 @@ export class DeviceBleInterface {
   async _saveSettings(settings) {
     if (!this.settingsService) return false;
     try {
-      this.onStatusChange("Speichere Einstellungen...", "busy");
+      this.onStatusChange(tr("Saving settings...", "Speichere Einstellungen..."), "busy");
       const encoder = new TextEncoder();
 
       const urlChar = await this.settingsService.getCharacteristic(this.URL_UUID);
@@ -674,11 +676,11 @@ export class DeviceBleInterface {
       const cmdChar = await this.settingsService.getCharacteristic(this.UPLOAD_CMD_UUID);
       await cmdChar.writeValue(encoder.encode("SAVE_SETTINGS"));
 
-      this.onStatusChange("Einstellungen gespeichert!", "ok");
+      this.onStatusChange(tr("Settings saved!", "Einstellungen gespeichert!"), "ok");
       return true;
     } catch (error) {
       console.error(error);
-      this.onStatusChange("Fehler beim Speichern der Einstellungen", "err");
+      this.onStatusChange(tr("Error while saving the settings", "Fehler beim Speichern der Einstellungen"), "err");
       return false;
     }
   }
@@ -721,7 +723,7 @@ export class DeviceBleInterface {
   async _factoryReset() {
     if (!this.settingsService) return;
     try {
-      this.onStatusChange("Führe Factory Reset aus...", "busy");
+      this.onStatusChange(tr("Running factory reset...", "Führe Factory Reset aus..."), "busy");
       const cmdChar = await this.settingsService.getCharacteristic(this.UPLOAD_CMD_UUID);
       // The device restarts after the reset and is then no longer in setup mode: the dropped
       // link is expected and reconnecting would only fail twelve times.
@@ -738,7 +740,7 @@ export class DeviceBleInterface {
       }
       if (this.resetRebooting) {
         // still connected (otherwise handleDisconnect() has already reported the restart)
-        this.onStatusChange("Gerät wird zurückgesetzt und neugestartet.", "ok");
+        this.onStatusChange(tr("The device is being reset and restarts.", "Gerät wird zurückgesetzt und neugestartet."), "ok");
       }
 
       setTimeout(() => {
@@ -750,14 +752,14 @@ export class DeviceBleInterface {
       console.error(e);
       this.manualDisconnect = false;
       this.resetRebooting = false;
-      this.onStatusChange("Fehler beim Factory Reset.", "err");
+      this.onStatusChange(tr("Error during the factory reset.", "Fehler beim Factory Reset."), "err");
     }
   }
 
   async uploadData(buffer, isFirmware = false) {
     if (!this.settingsService) {
       // Silently returning here looked like a successful upload to the caller.
-      throw new Error("Keine Verbindung zum E-Paper.");
+      throw new Error(tr("No connection to the e-paper.", "Keine Verbindung zum E-Paper."));
     }
 
     try {
@@ -765,7 +767,7 @@ export class DeviceBleInterface {
       const dataBytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
 
       if (isFirmware) {
-        this.onStatusChange("Prüfe Firmware-Datei...", "busy");
+        this.onStatusChange(tr("Checking the firmware file...", "Prüfe Firmware-Datei..."), "busy");
         await validateEsp32FirmwareBinary(dataBytes);
       } else {
         try {
@@ -779,7 +781,7 @@ export class DeviceBleInterface {
       const dataChar = await this.settingsService.getCharacteristic(this.UPLOAD_DATA_UUID);
       const cmdChar = await this.settingsService.getCharacteristic(this.UPLOAD_CMD_UUID);
 
-      this.onStatusChange(isFirmware ? "Starte Firmware Update..." : "Öffne Flash Puffer...", "busy");
+      this.onStatusChange(isFirmware ? tr("Starting firmware update...", "Starte Firmware Update...") : tr("Opening flash buffer...", "Öffne Flash Puffer..."), "busy");
       await cmdChar.writeValue(this.encodeText(isFirmware ? "START_FW" : "START"));
 
       let initView = await cmdChar.readValue();
@@ -787,16 +789,16 @@ export class DeviceBleInterface {
       // 0xFFFD: the device still draws the previous picture and cannot take a new one yet.
       for (let waited = 0; initStatus === 0xfffd; waited += 2) {
         if (waited >= DISPLAY_BUSY_WAIT_S) {
-          throw new Error("Das E-Paper aktualisiert noch das Display. Bitte in einer Minute erneut senden.");
+          throw new Error(tr("The e-paper is still updating its display. Please send again in a minute.", "Das E-Paper aktualisiert noch das Display. Bitte in einer Minute erneut senden."));
         }
-        this.onStatusChange("Das E-Paper aktualisiert noch das Display – der Upload startet danach…", "busy");
+        this.onStatusChange(tr("The e-paper is still updating its display – the upload starts afterwards…", "Das E-Paper aktualisiert noch das Display – der Upload startet danach…"), "busy");
         await new Promise((r) => setTimeout(r, 2000));
         await cmdChar.writeValue(this.encodeText("START"));
         initView = await cmdChar.readValue();
         initStatus = initView.getUint16(0, true);
       }
       if (initStatus === 0xffff) {
-        throw new Error(isFirmware ? "OTA-Partition auf dem Gerät konnte nicht geöffnet werden (Flash/RAM Fehler)." : "Geräte-Puffer konnte nicht initialisiert werden (Flash/RAM Fehler).");
+        throw new Error(isFirmware ? tr("Could not open the OTA partition on the device (flash/RAM error).", "OTA-Partition auf dem Gerät konnte nicht geöffnet werden (Flash/RAM Fehler).") : tr("Could not initialize the device buffer (flash/RAM error).", "Geräte-Puffer konnte nicht initialisiert werden (Flash/RAM Fehler)."));
       }
 
       const useV2 = initView.byteLength >= 8;
@@ -811,7 +813,7 @@ export class DeviceBleInterface {
           await cmdChar.writeValue(this.encodeText(`FW_SIZE:${dataBytes.length}`));
           const sizeView = await cmdChar.readValue();
           if (sizeView.getUint16(0, true) === 0xffff) {
-            throw new Error(`Firmware-Größe (${(dataBytes.length / 1024).toFixed(1)} KB) passt nicht in die OTA-Partition des Geräts.`);
+            throw new Error(tr(`The firmware (${(dataBytes.length / 1024).toFixed(1)} KB) does not fit into the OTA partition of the device.`, `Firmware-Größe (${(dataBytes.length / 1024).toFixed(1)} KB) passt nicht in die OTA-Partition des Geräts.`));
           }
         }
         const negotiatedPayload = initView.getUint16(6, true);
@@ -885,7 +887,7 @@ export class DeviceBleInterface {
           ramBytes = statusView.getUint16(0, true);
 
           if (useV2 && ramBytes === 0xffff) {
-            throw new Error(isFirmware ? "Schreibfehler in der internen OTA-Partition während des Firmware-Uploads." : "Schreibfehler im externen Flash-Speicher während des Uploads.");
+            throw new Error(isFirmware ? tr("Write error in the internal OTA partition during the firmware upload.", "Schreibfehler in der internen OTA-Partition während des Firmware-Uploads.") : tr("Write error in the external flash memory during the upload.", "Schreibfehler im externen Flash-Speicher während des Uploads."));
           }
 
           if (useV2 && statusView.byteLength >= 6) {
@@ -905,7 +907,7 @@ export class DeviceBleInterface {
           if (isFirmware && useV2 && offset === 0) {
             const firstFlushView = await cmdChar.readValue();
             if (firstFlushView.getUint16(0, true) === 0xffff) {
-              throw new Error("Gerät hat den Firmware-Header beim Schreiben in die OTA-Partition abgelehnt.");
+              throw new Error(tr("The device rejected the firmware header while writing to the OTA partition.", "Gerät hat den Firmware-Header beim Schreiben in die OTA-Partition abgelehnt."));
             }
           }
           offset = windowEnd;
@@ -921,23 +923,23 @@ export class DeviceBleInterface {
           retryCount++;
 
           if (retryCount > 10) {
-            throw new Error(`Upload fehlgeschlagen! Checkpoint bei ${offset} konnte nicht übertragen werden.`);
+            throw new Error(tr(`Upload failed! The checkpoint at ${offset} could not be transferred.`, `Upload fehlgeschlagen! Checkpoint bei ${offset} konnte nicht übertragen werden.`));
           }
-          this.onStatusChange(`Paketverlust korrigiert – wiederhole Checkpoint... (Versuch ${retryCount})`, "warn");
+          this.onStatusChange(tr(`Packet loss corrected – repeating checkpoint... (attempt ${retryCount})`, `Paketverlust korrigiert – wiederhole Checkpoint... (Versuch ${retryCount})`), "warn");
         }
 
         let percent = Math.round((offset / dataBytes.length) * 100);
         this.onUploadProgress(isFirmware ? "firmware" : "image", percent);
         if (isWindowValid) {
           // keep the "retrying checkpoint" warning visible instead of overwriting it right away
-          this.onStatusChange(`Sende ${isFirmware ? "Firmware" : "Daten"}... ${percent}%`, "busy");
+          this.onStatusChange(tr(`Sending ${isFirmware ? "firmware" : "data"}... ${percent}%`, `Sende ${isFirmware ? "Firmware" : "Daten"}... ${percent}%`), "busy");
         }
       }
 
       this.onUploadProgress(isFirmware ? "firmware" : "image", 100);
 
       if (isFirmware) {
-        this.onStatusChange("Verifiziere Firmware im Flash (CRC32 & SHA-256)...", "busy");
+        this.onStatusChange(tr("Verifying the firmware in flash (CRC32 & SHA-256)...", "Verifiziere Firmware im Flash (CRC32 & SHA-256)..."), "busy");
         const hasDeferredReboot = Boolean(this.deviceFirmwareVersion);
 
         try {
@@ -947,7 +949,7 @@ export class DeviceBleInterface {
           const deviceCrc = statusView.byteLength >= 6 ? statusView.getUint32(2, true) : totalCrc;
 
           if (statusVal === 0xffff || statusVal === 0xfffe || (useV2 && deviceCrc !== totalCrc)) {
-            throw new Error("Firmware-Integritätsprüfung auf dem Gerät fehlgeschlagen (CRC32/SHA-256 Mismatch). Alte Firmware bleibt aktiv.");
+            throw new Error(tr("Firmware integrity check on the device failed (CRC32/SHA-256 mismatch). The old firmware stays active.", "Firmware-Integritätsprüfung auf dem Gerät fehlgeschlagen (CRC32/SHA-256 Mismatch). Alte Firmware bleibt aktiv."));
           }
         } catch (e) {
           const isDisconnectErr = e?.message && (e.message.includes("GATT") || e.message.includes("disconnect") || e.message.includes("NetworkError"));
@@ -960,7 +962,7 @@ export class DeviceBleInterface {
         this.manualDisconnect = true;
         this.otaRebooting = true;
         if (this.reconnectInterval) clearTimeout(this.reconnectInterval);
-        this.onStatusChange(`Firmware erfolgreich verifiziert! Das Gerät startet neu. ${this.otaNextStep}`.trim(), "ok");
+        this.onStatusChange(tr(`Firmware verified successfully! The device restarts. ${this.otaNextStep}`, `Firmware erfolgreich verifiziert! Das Gerät startet neu. ${this.otaNextStep}`).trim(), "ok");
 
         setTimeout(() => {
           if (this.bleDevice && this.bleDevice.gatt.connected) {
@@ -968,24 +970,24 @@ export class DeviceBleInterface {
           }
         }, 800);
       } else {
-        this.onStatusChange("Prüfe & speichere im Flash...", "busy");
+        this.onStatusChange(tr("Checking and saving to flash...", "Prüfe & speichere im Flash..."), "busy");
         await cmdChar.writeValue(this.encodeText(useV2 ? `END:${totalCrcHex}` : "END"));
         if (useV2) {
           const endStatusView = await cmdChar.readValue();
           const endStatus = endStatusView.getUint16(0, true);
           const flashCrc = endStatusView.byteLength >= 6 ? endStatusView.getUint32(2, true) : totalCrc;
           if (endStatus === 0xffff || flashCrc !== totalCrc) {
-            throw new Error(`Bild-Integritätsprüfung im Flash fehlgeschlagen (Flash-CRC 0x${flashCrc.toString(16)} != 0x${totalCrcHex}).`);
+            throw new Error(tr(`Image integrity check in flash failed (flash CRC 0x${flashCrc.toString(16)} != 0x${totalCrcHex}).`, `Bild-Integritätsprüfung im Flash fehlgeschlagen (Flash-CRC 0x${flashCrc.toString(16)} != 0x${totalCrcHex}).`));
           }
         }
-        this.onStatusChange("Aktualisiere das Display...", "busy");
+        this.onStatusChange(tr("Updating the display...", "Aktualisiere das Display..."), "busy");
         await new Promise((r) => setTimeout(r, 200));
         await cmdChar.writeValue(this.encodeText("APPLY"));
-        this.onStatusChange("Upload abgeschlossen! 🚀", "ok");
+        this.onStatusChange(tr("Upload complete! 🚀", "Upload abgeschlossen! 🚀"), "ok");
       }
     } catch (error) {
       console.error(error);
-      this.onStatusChange(`Fehler beim ${isFirmware ? "Firmware " : ""}Upload: ` + error.message, "err");
+      this.onStatusChange(tr(`${isFirmware ? "Firmware upload" : "Upload"} error: `, `Fehler beim ${isFirmware ? "Firmware " : ""}Upload: `) + error.message, "err");
       error.reported = true; // the status line already shows this error
       throw error;
     }

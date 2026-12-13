@@ -6,7 +6,7 @@ The frame runs without any cloud: send images from your browser over Bluetooth, 
 ### 🚀 [Open the Web UI & Flasher](https://paperlesspaper.github.io/paperlesspaper-firmware-offline/)
 
 Set up the frame, send images and flash firmware directly in the browser. Nothing to install.
-Requires Chrome, Edge or Opera (Web Bluetooth / Web Serial). The Web UI is in German.
+Requires Chrome, Edge or Opera (Web Bluetooth / Web Serial). The Web UI is in English (the source language) and German: it follows the language of your browser, and the **DE / EN** button in the header switches it.
 
 > [!WARNING]
 > **Back up your certificates before you switch firmware.** The cloud firmware needs device-specific certificates that are stored in the `spiffs` partition. If that partition is erased, the frame can no longer connect to the paperlesspaper cloud. The certificates are not part of this repository; replacements are only available from customer support. See [Certificates](#certificates).
@@ -29,13 +29,13 @@ Requires Chrome, Edge or Opera (Web Bluetooth / Web Serial). The Web UI is in Ge
 
 1. Open the [Web UI](https://paperlesspaper.github.io/paperlesspaper-firmware-offline/).
 2. Press the **reset button** (big button on the back) once. Bluetooth is now active for 30 seconds.
-3. Click **Verbinden** and select your frame (`epd7-…` or `epd13-…`).
+3. Click **Connect** and select your frame (`epd7-…` or `epd13-…`).
 4. Open **Firmware** and flash the **Offline Firmware**.
-5. Send an image in **Bild**, or set up WiFi and a download URL in **Gerät**.
+5. Send an image in **Image**, or set up WiFi and a download URL in **Device**.
 
-Still running the cloud firmware? It only offers Bluetooth after a factory reset: press the reset button 5 times in quick succession and wait for the WiFi setup screen. Alternatively, flash over USB (**Firmware → USB-Kabel**). The wooden cover can stay on: only the reset button is needed.
+Still running the cloud firmware? It only offers Bluetooth after a factory reset: press the reset button 5 times in quick succession and wait for the WiFi setup screen. Alternatively, flash over USB (**Firmware → USB cable**). The wooden cover can stay on: only the reset button is needed.
 
-The frame is not offered as a serial port? On Windows the driver of its USB bridge may be missing: the frame is then listed in the Device Manager under "Other devices" as "CP2102N USB to UART Bridge Controller". Install the [CP210x Universal Windows Driver](https://www.silabs.com/developers/usb-to-uart-bridge-vcp-drivers?tab=downloads) (right-click `silabser.inf` → Install). The Web UI explains this when no port is selected and can check whether the frame is connected at all (**USB prüfen**).
+The frame is not offered as a serial port? On Windows the driver of its USB bridge may be missing: the frame is then listed in the Device Manager under "Other devices" as "CP2102N USB to UART Bridge Controller". Install the [CP210x Universal Windows Driver](https://www.silabs.com/developers/usb-to-uart-bridge-vcp-drivers?tab=downloads) (right-click `silabser.inf` → Install). The Web UI explains this when no port is selected and can check whether the frame is connected at all (**Check USB**).
 
 ## Cloud vs. offline firmware
 
@@ -68,16 +68,16 @@ The frame shows one image and then goes to deep sleep. Where the image comes fro
 
 ### Bluetooth upload
 
-Choose an image in the Web UI (**Bild**). It is fitted to the display, dithered to the 6 display colors and sent to the frame.
+Choose an image in the Web UI (**Image**). It is fitted to the display, dithered to the 6 display colors and sent to the frame.
 The frame keeps this image and sleeps until you press the reset button. There is no timed wake-up in this mode.
 
 ### WiFi download
 
-Enter WiFi credentials, a download URL and an update interval in the Web UI (**Gerät**). The frame wakes up at the interval (60 seconds to 30 days, default 1 hour), downloads the image, shows it and sleeps again. Saving a download URL switches the frame back from Bluetooth upload to WiFi download.
+Enter WiFi credentials, a download URL and an update interval in the Web UI (**Device**). The frame wakes up at the interval (60 seconds to 30 days, default 1 hour), downloads the image, shows it and sleeps again. Saving a download URL switches the frame back from Bluetooth upload to WiFi download.
 
 | Format | What the frame does |
 | :--- | :--- |
-| **4-bit BMP** from the Web UI (**BMP herunterladen**) | Shown as it is. Best quality, recommended. |
+| **4-bit BMP** from the Web UI (**BMP download**) | Shown as it is. Best quality, recommended. |
 | **JPEG** | Dithered on the device (Floyd-Steinberg). Use baseline RGB JPEGs with standard Huffman tables: progressive JPEGs are only decoded at 1/8 of their resolution, and JPEGs saved with "optimized" Huffman tables can be rejected. |
 | **BMP** with 24 or 32 bit, or 4 bit in another size | Dithered on the device. Compressed and 8-bit BMPs are not supported. |
 
@@ -93,7 +93,7 @@ Details:
 
 - **URL:** `http://` or `https://`, up to 128 characters. HTTPS certificates are not verified.
 - **File size:** up to 6 MB (less if the flash of the frame is smaller). The server does not have to send `Content-Length`: responses with `Transfer-Encoding: chunked` are supported.
-- **Check:** the button **Prüfen** next to the download URL in the Web UI tells you whether the frame can show the picture and how it will be placed.
+- **Check:** the button **Check** next to the download URL in the Web UI tells you whether the frame can show the picture and how it will be placed.
 - **Login:** optional HTTP Basic Auth for the image download.
 - **Caching:** if the server sends an `ETag` (preferred) or `Last-Modified` header, an unchanged image is neither written to flash nor refreshed on the display.
 - **Server-controlled interval:** the response header `X-OpenPaper-Sleep-Seconds` (60–86400) sets the time until the next wake-up.
@@ -121,7 +121,7 @@ If the server answers with a redirect, the headers are not sent to the redirect 
 
 ## Remote settings (JSON)
 
-Enter a **Settings-JSON-URL** in the Web UI to manage the frame from your server without Bluetooth. The frame loads the file on every wake-up, before the image. If the server sends an `ETag` (preferred) or `Last-Modified` header, an unchanged file is skipped.
+Enter a **Settings JSON URL** in the Web UI to manage the frame from your server without Bluetooth. The frame loads the file on every wake-up, before the image. If the server sends an `ETag` (preferred) or `Last-Modified` header, an unchanged file is skipped.
 
 - **URL:** `http://` or `https://`, up to 128 characters. Redirects are followed as for the image.
 - **Size:** up to 4 KB. A larger file is ignored.
@@ -146,18 +146,18 @@ Enter a **Settings-JSON-URL** in the Web UI to manage the frame from your server
 | `httpAuthUser`, `httpAuthPassword` | HTTP Basic Auth for the image download |
 | `motionWakeup` | Update when the frame is moved |
 | `autoRotation` | Rotate the image according to the orientation sensor |
-| `chargerMode` | `false` switches charging over USB-C off. `true` is ignored: charging normal batteries is dangerous, so it can only be switched on in the Web UI (**Gerät**), which asks whether NiMH batteries are inserted. |
+| `chargerMode` | `false` switches charging over USB-C off. `true` is ignored: charging normal batteries is dangerous, so it can only be switched on in the Web UI (**Device**), which asks whether NiMH batteries are inserted. |
 
-All keys are optional. The button **Prüfen** in the Web UI shows the file and applies it directly.
+All keys are optional. The button **Check** in the Web UI shows the file and applies it directly.
 
 ## Web UI
 
 | Tab | Purpose |
 | :--- | :--- |
-| **Bild** | Image editor with live preview: palette, dithering, brightness, contrast, saturation. Send the image over Bluetooth or download it as BMP. |
-| **Gerät** | WiFi, download URL, interval, settings JSON, motion wake-up, auto rotation, charger mode, factory reset. |
+| **Image** | Image editor with live preview: palette, dithering, brightness, contrast, saturation. Send the image over Bluetooth or download it as BMP. |
+| **Device** | WiFi, download URL, interval, settings JSON, motion wake-up, auto rotation, charger mode, factory reset. |
 | **Firmware** | Flash the offline, cloud or your own firmware over Bluetooth or USB. Back up and restore certificates (USB). Serial monitor (115200 baud). |
-| **Hilfe** | Short instructions. |
+| **Help** | Short instructions. |
 
 **Stable and preview:** the link above opens the stable version (branch `main`). The version button next to the title switches to the preview (branch `dev`). Each version flashes the firmware built from its own branch.
 
@@ -175,9 +175,9 @@ Web Bluetooth only works over HTTPS or on `localhost`.
 
 The cloud firmware authenticates with device-specific AWS IoT certificates in the `spiffs` partition (`0x3B0000`, 256 KB). Flashing a firmware in the Web UI does not touch this partition.
 
-- **Back up:** **Firmware → USB-Kabel → Zertifikate sichern** reads the partition and saves it as a `.bin` file.
-- **Restore:** **Zertifikate wiederherstellen** writes a backup, or a file from customer support, back to the frame.
-- **Back to the cloud firmware:** **Firmware → Original Cloud Firmware → Flashen**.
+- **Back up:** **Firmware → USB cable → Back up certificates** reads the partition and saves it as a `.bin` file.
+- **Restore:** **Restore certificates** writes a backup, or a file from customer support, back to the frame.
+- **Back to the cloud firmware:** **Firmware → Original Cloud Firmware → Flash**.
 
 Backup and restore need a USB cable. The wooden cover can stay on: if needed, the Web UI asks for a press of reset.
 
@@ -194,7 +194,7 @@ pio run -e epd7 -t upload     # 7.3" display
 pio run -e epd13 -t upload    # 13.3" display
 ```
 
-Put the frame into bootloader mode before uploading (see [Buttons](#buttons)). You can also flash `.pio/build/<env>/firmware.bin` in the Web UI (**Firmware → Eigene Firmware**).
+Put the frame into bootloader mode before uploading (see [Buttons](#buttons)). You can also flash `.pio/build/<env>/firmware.bin` in the Web UI (**Firmware → Custom firmware**).
 
 > [!CAUTION]
 > Do not erase the whole flash and do not upload a filesystem image. Both delete the certificates.
