@@ -377,7 +377,7 @@ btnTransferAbort.addEventListener("click", () => {
  * Runs a long transfer behind the blocking transfer screen.
  * `task` reports via setStatus()/setProgress() and throws an Error with a user-readable message.
  */
-async function runTransfer({ title, abortable = false, successTitle = "Fertig", failTitle = "Fehlgeschlagen", stickySuccess = false }, task) {
+async function runTransfer({ title, abortable = false, successTitle = tr("Fertig", "Done"), failTitle = tr("Fehlgeschlagen", "Failed"), stickySuccess = false }, task) {
   if (state.busy) return false;
   state.busy = true;
   syncUi();
