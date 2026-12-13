@@ -6,7 +6,7 @@ The frame runs without any cloud: send images from your browser over Bluetooth, 
 ### 🚀 [Open the Web UI & Flasher](https://paperlesspaper.github.io/paperlesspaper-firmware-offline/)
 
 Set up the frame, send images and flash firmware directly in the browser. Nothing to install.
-Requires Chrome, Edge or Opera (Web Bluetooth / Web Serial). The Web UI is in English and German: it follows the language of your browser, and the **DE / EN** button in the header switches it.
+Requires Chrome, Edge or Opera (Web Bluetooth / Web Serial). The Web UI is in English (the source language) and German: it follows the language of your browser, and the **DE / EN** button in the header switches it.
 
 > [!WARNING]
 > **Back up your certificates before you switch firmware.** The cloud firmware needs device-specific certificates that are stored in the `spiffs` partition. If that partition is erased, the frame can no longer connect to the paperlesspaper cloud. The certificates are not part of this repository; replacements are only available from customer support. See [Certificates](#certificates).
