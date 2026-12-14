@@ -398,6 +398,11 @@ def test_switches_are_stored_immediately(app_session):
             await app.wait_status("Auto Rotation deaktiviert")
             assert device.saved_settings["auto_rotation"] is False
 
+            assert not await page.is_checked("#settingKeepPicture"), "Off by default."
+            await page.locator("#settingKeepPicture").check()
+            await app.wait_status("Bild bei Fehlern behalten aktiviert")
+            assert device.saved_settings["keep_picture"] is True
+
             # Charging is a safety matter: it needs a confirmation.
             await page.locator("#settingChargerMode").click()
             await app.confirm(accept=False)

@@ -39,6 +39,7 @@ CHR_MOTION_WAKEUP = "10000009-0000-0000-0000-000000000001"
 CHR_CHARGER_MODE = "1000000a-0000-0000-0000-000000000001"
 CHR_SETTINGS_URL = "1000000b-0000-0000-0000-000000000001"
 CHR_AUTO_ROTATION = "1000000c-0000-0000-0000-000000000001"
+CHR_KEEP_PICTURE = "10000010-0000-0000-0000-000000000001"
 CHR_FW_VERSION = "1000000d-0000-0000-0000-000000000001"
 CHR_GALLERY_STATE = "1000000e-0000-0000-0000-000000000001"
 CHR_READ_DATA = "1000000f-0000-0000-0000-000000000001"
@@ -49,7 +50,7 @@ SERVICES = {
     SVC_SETTINGS: (
         CHR_URL, CHR_IMAGE_MODE, CHR_UPLOAD_DATA, CHR_UPLOAD_CMD, CHR_TIMEOUT, CHR_HTTP_USER,
         CHR_HTTP_PASSWORD, CHR_MOTION_WAKEUP, CHR_CHARGER_MODE, CHR_SETTINGS_URL,
-        CHR_AUTO_ROTATION, CHR_FW_VERSION, CHR_GALLERY_STATE, CHR_READ_DATA,
+        CHR_AUTO_ROTATION, CHR_KEEP_PICTURE, CHR_FW_VERSION, CHR_GALLERY_STATE, CHR_READ_DATA,
     ),
 }
 WRITE_ONLY = (CHR_WIFI_PASSWORD, CHR_HTTP_PASSWORD, CHR_UPLOAD_DATA)
@@ -104,6 +105,7 @@ SWITCH_SETTINGS = {
     CHR_MOTION_WAKEUP: "motion_wakeup",
     CHR_CHARGER_MODE: "charger_mode",
     CHR_AUTO_ROTATION: "auto_rotation",
+    CHR_KEEP_PICTURE: "keep_picture",
 }
 
 
@@ -178,6 +180,7 @@ def factory_settings():
     return {
         "url": "", "settings_url": "", "http_user": "", "http_password": "", "timeout": 3600,
         "image_mode": 1, "motion_wakeup": False, "charger_mode": False, "auto_rotation": True,
+        "keep_picture": False,
     }
 
 
@@ -374,6 +377,7 @@ class SimulatedDevice:
             CHR_MOTION_WAKEUP: "1" if s["motion_wakeup"] else "0",
             CHR_CHARGER_MODE: "1" if s["charger_mode"] else "0",
             CHR_AUTO_ROTATION: "1" if s["auto_rotation"] else "0",
+            CHR_KEEP_PICTURE: "1" if s["keep_picture"] else "0",
             CHR_FW_VERSION: self.version,
             CHR_WIFI_SSID: self.wifi_ssid,
             CHR_WIFI_SCAN: self.scan_result(),
