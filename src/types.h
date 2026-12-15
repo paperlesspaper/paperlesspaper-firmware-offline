@@ -36,6 +36,7 @@
 #define DISPLAY_SETUP_HINT 1 // "not set up yet"
 #define DISPLAY_ERROR_TEXT 2 // "picture download failed"
 #define DISPLAY_BATTERY_EMPTY 3
+#define DISPLAY_PICTURE_NOTICE 4 // the picture with a small "update failed" notice
 
 typedef enum
 {
@@ -113,6 +114,8 @@ struct Settings
    String settingsUrl;
    String settingsLastModified;
    bool autoRotation;
+   bool keepPictureOnError; // failed update: keep the picture with a small notice instead of the full error text
+   int noticeRotation; // 0, 90, 180, 270: how pictures are turned in the raster (only for the position of notices)
    bool forceDownload;
    bool skipSetupMode;
 };
