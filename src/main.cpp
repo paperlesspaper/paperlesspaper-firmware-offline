@@ -2366,8 +2366,11 @@ int downloadAndSaveFile(String fileName, String url) {
             // Does not fit into EEPROM; a truncated validator would never match.
             validator = (lastMod.length() <= MAX_SETTING_STRING_LEN) ? lastMod : String("");
          }
+         // An empty Last-Modified must not match: after a failed update the stored validator is
+         // cleared on purpose, and a server that sends only an ETag would otherwise count as
+         // "unchanged" and the error text would stay on the display.
          if (canSkipIfUnchanged && validator.length() > 0 &&
-             (validator == settings.lastModified || lastMod == settings.lastModified)) {
+             (validator == settings.lastModified || (lastMod.length() > 0 && lastMod == settings.lastModified))) {
             Serial.println("[DL] File not modified, skipping download.");
             if (srvSleep >= 60 && srvSleep <= 86400) {
                serverSleepSeconds = srvSleep;
