@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Component states (VRT fixture)</title>
+  <link rel="stylesheet" href="../src/styles.css" />
+  <style>
+    body { padding: 16px; display: flex; flex-direction: column; gap: 24px; }
+    .vrt-section { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+    .vrt-section h2 { font-size: 13px; }
+    .vrt-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 2px 2px 6px; }
+  </style>
+</head>
+<body>
+  <section class="vrt-section" data-testid="buttons">
+    <h2>Buttons (btn-neu, all roles, enabled + disabled)</h2>
+    <div class="vrt-row">
+      <button type="button" class="btn-neu">Sekundär</button>
+      <button type="button" class="btn-neu btn-neu-primary">Primary</button>
+      <button type="button" class="btn-neu btn-neu-signal">Signal</button>
+      <button type="button" class="btn-neu btn-neu-ready">Ready</button>
+      <button type="button" class="btn-neu btn-neu-info">Info</button>
+      <button type="button" class="btn-neu btn-neu-attention">Attention</button>
+      <button type="button" class="btn-neu btn-neu-danger">Danger</button>
+    </div>
+    <div class="vrt-row">
+      <button type="button" class="btn-neu" disabled>Sekundär</button>
+      <button type="button" class="btn-neu btn-neu-primary" disabled>Primary</button>
+      <button type="button" class="btn-neu btn-neu-signal" disabled>Signal</button>
+      <button type="button" class="btn-neu btn-neu-ready" disabled>Ready</button>
+      <button type="button" class="btn-neu btn-neu-info" disabled>Info</button>
+      <button type="button" class="btn-neu btn-neu-attention" disabled>Attention</button>
+      <button type="button" class="btn-neu btn-neu-danger" disabled>Danger</button>
+    </div>
+    <div class="vrt-row">
+      <button type="button" class="btn-neu btn-neu-danger btn-neu-danger-text">Danger text</button>
+      <button type="button" class="btn-neu btn-small">Klein</button>
+    </div>
+  </section>
+
+  <section class="vrt-section" data-testid="buttons-util">
+    <h2>Utility buttons</h2>
+    <div class="vrt-row">
+      <button type="button" class="btn-neu btn-util">Util</button>
+      <button type="button" class="btn-neu btn-util" disabled>Util disabled</button>
+      <button type="button" class="btn-neu btn-util btn-neu-signal">Util signal</button>
+      <button type="button" class="btn-chip">Chip</button>
+    </div>
+  </section>
+
+  <section class="vrt-section" data-testid="toggles">
+    <h2>Toggles, segmented, icon button</h2>
+    <div class="vrt-row">
+      <button type="button" class="btn-toggle" aria-pressed="false">Aus</button>
+      <button type="button" class="btn-toggle" aria-pressed="true">An</button>
+    </div>
+    <div class="vrt-row seg">
+      <button type="button" class="seg-btn" aria-pressed="false">Option A</button>
+      <button type="button" class="seg-btn" aria-pressed="true">Option B</button>
+    </div>
+    <div class="vrt-row">
+      <button type="button" class="icon-btn" aria-label="Anzeigen">&#128065;</button>
+      <button type="button" class="icon-btn" aria-pressed="true" aria-label="Verbergen">&#128065;</button>
+    </div>
+  </section>
+
+  <section class="vrt-section" data-testid="forms">
+    <h2>Form elements</h2>
+    <div class="vrt-row" style="align-items: flex-end; width: 100%;">
+      <div class="field" style="flex: 1; min-width: 200px;">
+        <label class="form-label" for="vrt-input">Normal</label>
+        <input id="vrt-input" class="neu-input" type="text" value="Eingabe" />
+      </div>
+      <div class="field" style="flex: 1; min-width: 200px;">
+        <label class="form-label" for="vrt-input-ph">Placeholder</label>
+        <input id="vrt-input-ph" class="neu-input" type="text" placeholder="Platzhalter" />
+      </div>
+      <div class="field" style="flex: 1; min-width: 200px;">
+        <label class="form-label" for="vrt-input-dis">Disabled</label>
+        <input id="vrt-input-dis" class="neu-input" type="text" value="Deaktiviert" disabled />
+      </div>
+      <div class="field" style="flex: 1; min-width: 200px;">
+        <label class="form-label" for="vrt-input-err">Invalid</label>
+        <input id="vrt-input-err" class="neu-input" type="text" value="Fehler" aria-invalid="true" />
+      </div>
+      <div class="field" style="flex: 1; min-width: 200px;">
+        <label class="form-label" for="vrt-select">Select</label>
+        <select id="vrt-select" class="neu-select"><option>Option 1</option><option>Option 2</option></select>
+      </div>
+    </div>
+    <div class="vrt-row">
+      <label class="form-check-neu">
+        <input type="checkbox" />
+        <span class="check-text"><span class="check-title">Unchecked</span></span>
+      </label>
+      <label class="form-check-neu">
+        <input type="checkbox" checked />
+        <span class="check-text"><span class="check-title">Checked</span></span>
+      </label>
+      <label class="form-check-neu">
+        <input type="checkbox" disabled />
+        <span class="check-text"><span class="check-title">Disabled</span></span>
+      </label>
+    </div>
+    <div class="range-row" style="width: 100%;">
+      <label for="vrt-range">Range</label>
+      <input id="vrt-range" type="range" min="0" max="100" value="40" />
+      <output>40</output>
+    </div>
+    <p class="field-hint">Hinweis</p>
+    <p class="field-error">Fehlermeldung</p>
+  </section>
+
+  <section class="vrt-section" data-testid="badges">
+    <h2>Badges</h2>
+    <div class="vrt-row badges">
+      <span class="badge">Default</span>
+      <span class="badge badge-ok">Ok</span>
+      <span class="badge badge-info">Info</span>
+      <span class="badge badge-warn">Warn</span>
+      <span class="badge badge-mode">Dev</span>
+    </div>
+  </section>
+
+  <section class="vrt-section" data-testid="status">
+    <h2>Status LED</h2>
+    <div class="vrt-row">
+      <span class="status-led state-0"></span>
+      <span class="status-led state-1"></span>
+      <span class="status-led state-2"></span>
+      <span class="status-led state-3"></span>
+      <span class="status-led state-warn"></span>
+      <span class="status-led state-3 led-xl"></span>
+    </div>
+    <div class="vrt-row">
+      <span class="chip"><span class="chip-key">Chip</span><span>100%</span></span>
+      <span class="chip" data-tone="ok"><span class="chip-key">Ok</span><span>100%</span></span>
+      <span class="chip" data-tone="warn"><span class="chip-key">Warn</span><span>2</span></span>
+      <span class="chip" data-tone="err"><span class="chip-key">Err</span><span>0</span></span>
+      <span class="chip" data-tone="info"><span class="chip-key">Info</span><span>7.3&Prime;</span></span>
+    </div>
+  </section>
+
+  <section class="vrt-section" data-testid="banners" style="width: 100%;">
+    <h2>Banners / callouts</h2>
+    <div class="banner banner-warn" style="width: 100%;"><span class="banner-body"><span class="banner-title">Warnung</span></span></div>
+    <div class="banner banner-err" style="width: 100%;"><span class="banner-body"><span class="banner-title">Fehler</span></span></div>
+    <div class="banner banner-info" style="width: 100%;"><span class="banner-body"><span class="banner-title">Info</span></span></div>
+    <div class="callout callout-warn" style="width: 100%;">Callout warn</div>
+  </section>
+
+  <section class="vrt-section" data-testid="progress" style="width: 100%;">
+    <h2>Progress</h2>
+    <div class="hero-progress" style="max-width: 480px;">
+      <div class="hero-progress-track"><div class="hero-progress-fill" style="width: 45%;"></div></div>
+      <div class="hero-progress-pct">45%</div>
+    </div>
+    <div class="hero-progress" style="max-width: 480px;">
+      <div class="hero-progress-track"><div class="hero-progress-fill indeterminate"></div></div>
+      <div class="hero-progress-pct">…</div>
+    </div>
+    <div class="spinner"></div>
+    <div class="spinner spinner-sm"></div>
+  </section>
+</body>
+</html>
