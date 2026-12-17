@@ -1,0 +1,35 @@
+name: "Web VRT"
+
+# Visual regression tests for the web UI, run on PRs. Uses a GitHub-hosted runner inside the
+# pinned Playwright container (same image as web/Dockerfile.vrt), so screenshots render the
+# same as local `npm run test:vrt:docker`. Deliberately NOT on the self-hosted hardware runner:
+# pull_request must never execute foreign code there (see hil-test.yml).
+
+on:
+  pull_request:
+    paths:
+      - "web/**"
+      - ".github/workflows/web-vrt.yml"
+  push:
+    branches:
+      - main
+      - dev
+
+permissions:
+  contents: read
+
+jobs:
+  vrt:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.66.0-noble
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install web dependencies
+        working-directory: web
+        run: npm ci
+      - name: Build web app (theme screenshots use web/dist)
+        working-directory: web
+        run: npm run build
+      - name: Run visual regression tests
+        working-directory: web
+        run: npx vitest run
