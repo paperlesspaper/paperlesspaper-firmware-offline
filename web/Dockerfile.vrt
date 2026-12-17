@@ -1,0 +1,13 @@
+# Pinned Playwright image matching web/package.json's playwright version (1.66.0),
+# so VRT screenshots render identically locally and in CI — as recommended by
+# https://vitest.dev/guide/browser/visual-regression-testing
+# Build from the web/ directory:  docker build -f Dockerfile.vrt -t paperlesspaper-vrt .
+# Run:                            docker run --rm paperlesspaper-vrt
+FROM mcr.microsoft.com/playwright:v1.66.0-noble
+
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY . .
+RUN npm run build
+CMD ["npx", "vitest", "run"]
