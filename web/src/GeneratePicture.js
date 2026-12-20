@@ -1,6 +1,42 @@
 import { ditherImage, spectra6OriginalPalette, replaceColors, suggestCanvasProcessingOptions, getProcessingPresetOptions } from "epdoptimize";
 import newProfile from "./profiles/new.json";
 
+// Measured solid colours per panel (docs.paperlesspaper.de/panels)
+const PANEL_PALETTES = {
+    7: [
+        { name: "black", color: "#313740", deviceColor: "#000000" },
+        { name: "white", color: "#A89CA0", deviceColor: "#FFFFFF" },
+        { name: "blue", color: "#00508A", deviceColor: "#0000FF" },
+        { name: "green", color: "#476A56", deviceColor: "#00FF00" },
+        { name: "red", color: "#762524", deviceColor: "#FF0000" },
+        { name: "yellow", color: "#B5AD2E", deviceColor: "#FFFF00" },
+    ],
+    13: [
+        { name: "black", color: "#212A39", deviceColor: "#000000" },
+        { name: "white", color: "#C0C0C5", deviceColor: "#FFFFFF" },
+        { name: "blue", color: "#0757AD", deviceColor: "#0000FF" },
+        { name: "green", color: "#4E6B58", deviceColor: "#00FF00" },
+        { name: "red", color: "#A3212C", deviceColor: "#FF0000" },
+        { name: "yellow", color: "#CFBF21", deviceColor: "#FFFF00" },
+    ],
+};
+
+const srgbToLinear = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+const linearToSrgb = (v) => Math.round(255 * Math.min(1, Math.max(0, v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055)));
+const hexChannels = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+
+// Measured colours relative to panel black and panel white (linear light)
+function panelDitherPalette(measured) {
+    const black = hexChannels(measured.find((p) => p.name === "black").color).map(srgbToLinear);
+    const white = hexChannels(measured.find((p) => p.name === "white").color).map(srgbToLinear);
+    return measured.map((p) => ({
+        ...p,
+        color: "#" + hexChannels(p.color).map((v, c) => linearToSrgb((srgbToLinear(v) - black[c]) / (white[c] - black[c])).toString(16).padStart(2, "0")).join(""),
+    }));
+}
+
+const PANEL_DITHER_PALETTES = { 7: panelDitherPalette(PANEL_PALETTES[7]), 13: panelDitherPalette(PANEL_PALETTES[13]) };
+
 export class GeneratePicture {
     constructor() {
         this.epdWidth = 800;
@@ -74,6 +110,7 @@ export class GeneratePicture {
 
     getBasePalette(val) {
         if (val === "spectra6Custom") return this.spectra6CustomPalette;
+        if (val === "spectra6Panel") return PANEL_DITHER_PALETTES[this.epdWidth === 1200 ? 13 : 7];
         return spectra6OriginalPalette;
     }
 
@@ -386,9 +423,38 @@ export class GeneratePicture {
         targetCtx.restore();
     }
 
+    // Near-neutral paper becomes pure white, so free paper stays free of dither dots
+    liftPaperWhite(ctx, width, height) {
+        const imgData = ctx.getImageData(0, 0, width, height);
+        const d = imgData.data;
+        const luma = (i) => Math.round(0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]);
+        const hist = new Uint32Array(256);
+        for (let i = 0; i < d.length; i += 4) hist[luma(i)]++;
+        let threshold = 255;
+        for (let acc = 0; threshold > 0 && (acc += hist[threshold]) < d.length / 40; ) threshold--;
+
+        const sum = [0, 0, 0];
+        let count = 0;
+        for (let i = 0; i < d.length; i += 4) {
+            if (luma(i) < threshold) continue;
+            sum[0] += d[i]; sum[1] += d[i + 1]; sum[2] += d[i + 2];
+            count++;
+        }
+        const paper = sum.map((v) => v / count);
+        if (Math.min(...paper) < 215 || Math.max(...paper) - Math.min(...paper) > 24) return;
+
+        const gain = paper.map((v) => 255 / (v - 3));
+        for (let i = 0; i < d.length; i += 4) {
+            d[i] *= gain[0]; d[i + 1] *= gain[1]; d[i + 2] *= gain[2];
+        }
+        ctx.putImageData(imgData, 0, 0);
+    }
+
     getActivePalette(paletteSelectValue) {
         if (paletteSelectValue === "new") {
             return this.buildPaletteFromProfile({ name: "new.json", data: newProfile });
+        } else if (paletteSelectValue === "spectra6Panel") {
+            return this.getBasePalette(paletteSelectValue);
         } else {
             return this.customPalette || this.getBasePalette(paletteSelectValue || "spectra6Custom");
         }
@@ -426,6 +492,7 @@ export class GeneratePicture {
 
         const ctx = canvas.getContext("2d", { willReadFrequently: true });
         this.drawOriginalToCanvas(ctx, previewW, previewH);
+        if (paletteSelectValue === "spectra6Panel") this.liftPaperWhite(ctx, previewW, previewH);
 
         const activePalette = this.getActivePalette(paletteSelectValue);
         const ditherOptions = this.buildDitherOptions(optionsOverrides, matrix, isSerpentine, "rgb", brightnessInt, contrastInt, saturationInt);
@@ -457,6 +524,7 @@ export class GeneratePicture {
         const fullCtx = fullCanvas.getContext("2d", { willReadFrequently: true });
 
         this.drawOriginalToCanvas(fullCtx, this.epdWidth, this.epdHeight);
+        if (paletteSelectValue === "spectra6Panel") this.liftPaperWhite(fullCtx, this.epdWidth, this.epdHeight);
 
         const activePalette = this.getActivePalette(paletteSelectValue);
         const ditherOptions = this.buildDitherOptions(optionsOverrides, matrix, isSerpentine, "rgb", brightnessInt, contrastInt, saturationInt);
@@ -510,6 +578,7 @@ export class GeneratePicture {
 
         const ctx = canvas.getContext("2d", { willReadFrequently: true });
         this.drawOriginalToCanvas(ctx, canvas.width, canvas.height);
+        if (paletteSelectValue === "spectra6Panel") this.liftPaperWhite(ctx, canvas.width, canvas.height);
 
         if (paletteSelectValue === "new") {
             const resolvedOptions = this.computeProfileAwareDitherOptions({ name: "new.json", data: newProfile }, canvas);

@@ -80,7 +80,7 @@
   /* Layout */
   --gutter: 12px;
   --appbar-h: 56px;
-  --header-h: var(--appbar-h); /* whole sticky header; taller when the dev banner is shown */
+  --header-h: var(--appbar-h); /* real height of the sticky header, see ui.js */
   --nav-h: 60px;
   --safe-b: env(safe-area-inset-bottom, 0px);
   --content-max: 1120px;
@@ -115,6 +115,7 @@
 }
 
 html {
+  scrollbar-gutter: stable; /* a longer page must not shift the content sideways */
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   scroll-padding-top: calc(var(--header-h) + 16px);
@@ -245,6 +246,7 @@ summary:focus-visible {
   top: 0;
   z-index: 100;
   background: var(--bg);
+  background-clip: padding-box; /* not below the line: its edge shows what follows, see .app-main */
   border-bottom: 3px solid var(--border);
 }
 
@@ -367,6 +369,16 @@ summary:focus-visible {
 .device-strip-inner::-webkit-scrollbar {
   display: none;
 }
+/* in the view "Gerät": a row of its own above the boxes */
+.view > .device-strip {
+  border-bottom: 0;
+  background: none;
+  margin-bottom: 12px;
+}
+.view > .device-strip > .device-strip-inner {
+  max-width: none;
+  padding: 0 2px 4px 0;
+}
 
 .chip {
   display: inline-flex;
@@ -407,7 +419,7 @@ summary:focus-visible {
 /* ---------- Main / views ---------- */
 .app-main {
   max-width: var(--content-max);
-  margin: 0 auto;
+  margin: -1px auto 0; /* under the line of the header: no seam at fractional display scales */
   padding: 0; /* phones: boxes run from edge to edge, directly below the header */
   display: flex;
   flex-direction: column;
@@ -421,6 +433,12 @@ summary:focus-visible {
 
 .view {
   animation: view-in var(--dur) var(--ease-out);
+}
+
+@keyframes view-fade {
+  from {
+    opacity: 0;
+  }
 }
 
 @keyframes view-in {
@@ -537,7 +555,41 @@ summary:focus-visible {
 .badges {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
+}
+
+/* "?" in a box head: opens the help dialog of that box */
+.help-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  background: #ffffff;
+  border: 2px solid var(--border);
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1;
+  transition:
+    background-color var(--dur-press) ease-out,
+    color var(--dur-press) ease-out;
+}
+.help-btn:active {
+  background: var(--btn-pressed);
+  color: #ffffff;
+}
+@media (hover: hover) {
+  .help-btn:hover {
+    background: var(--text-primary);
+    color: #ffffff;
+  }
+}
+.prose h4 {
+  margin-top: 4px;
+  font-size: 13px;
 }
 
 .badge {
@@ -696,7 +748,6 @@ summary:focus-visible {
 }
 
 /* Full-width buttons. Same height and type as every other button: they only differ in width. */
-.btn-hero,
 .btn-sys {
   width: 100%;
 }
@@ -994,13 +1045,6 @@ summary:focus-visible {
 .field-error {
   font-size: 12px;
   font-weight: 700;
-  color: #c62828;
-}
-.field-note {
-  font-size: 12px;
-  font-weight: 600;
-}
-.field-note[data-tone="err"] {
   color: #c62828;
 }
 
@@ -1367,6 +1411,27 @@ input[type="range"]::-moz-range-thumb {
   background: var(--tint-info);
   border-left: 6px solid var(--cat-info);
 }
+/* at most two short lines, never taller than the header above it */
+.banner-slim {
+  flex-wrap: nowrap;
+  max-height: var(--appbar-h);
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+.banner-slim .banner-body {
+  flex-basis: 0;
+}
+.banner-slim .banner-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.2;
+}
+.banner-slim .btn-neu {
+  flex-shrink: 0;
+}
 .banner-actions {
   display: flex;
   flex-wrap: wrap;
@@ -1590,7 +1655,6 @@ input[type="range"]::-moz-range-thumb {
   gap: 4px;
   padding: 16px;
   text-align: center;
-  cursor: pointer;
   width: 100%;
 }
 .preview-empty .icon {
@@ -1713,6 +1777,374 @@ input[type="range"]::-moz-range-thumb {
   }
 }
 
+/* ---------- Gallery ---------- */
+.gallery-layout {
+  display: grid;
+  gap: var(--box-gap);
+  align-items: start;
+}
+.gallery-card {
+  transition: background-color var(--dur-press) ease;
+}
+.gallery-card.is-dragover {
+  background: var(--signal);
+}
+.gallery-device {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+/* storage of the device: how much is used */
+.meter {
+  height: 12px;
+  border: 2px solid var(--border);
+  background: #ffffff;
+}
+.meter-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--status-ok);
+  transition: width var(--dur) ease-out;
+}
+
+.tile-grid {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 10px;
+}
+.tile {
+  container-type: inline-size; /* see .tile-edit-text */
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 2px solid var(--border);
+  background: var(--bg);
+}
+.tile.is-dragging {
+  opacity: 0.4;
+}
+.tile.is-droptarget {
+  outline: 3px solid var(--border);
+  outline-offset: 2px;
+}
+/* the picture: opens the editor */
+.tile-open {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: var(--epd-ratio, 800 / 480);
+  background: var(--muted-bg);
+  overflow: hidden;
+}
+.tile-open:focus-visible {
+  outline-offset: -3px;
+}
+.tile-open img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain; /* the whole picture */
+  display: block;
+}
+/* Over the lower edge of a picture: "Bearbeiten" (a label, the picture itself opens the editor)
+   and "Anzeigen" (a button, for a picture the connected device holds). */
+.tile-actions {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: 4px;
+  display: flex;
+  flex-direction: row-reverse; /* "Bearbeiten" on the right */
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 4px;
+  pointer-events: none; /* a tap next to the button opens the editor */
+}
+.tile-edit,
+.tile-show {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.tile-edit {
+  padding: 2px 6px;
+  background: #000000;
+  color: #ffffff;
+}
+.tile-edit-text {
+  margin-left: 0.6em;
+}
+/* a narrow picture has no room for both: the pencil stands for "Bearbeiten" */
+@container (max-width: 180px) {
+  .tile-actions.has-show .tile-edit-text {
+    display: none;
+  }
+}
+.tile-show {
+  flex-shrink: 0;
+  min-height: 28px;
+  padding: 2px 8px;
+  border: 2px solid var(--border);
+  background: var(--signal);
+  pointer-events: auto;
+}
+.tile-show:active {
+  background: var(--btn-pressed);
+  color: #ffffff;
+}
+.tile-delete {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--border);
+  background: #ffffff;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+}
+.tile-delete:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.tile-delete:not(:disabled):active {
+  background: var(--status-err);
+}
+/* the empty box at the end of the gallery: adds pictures */
+.tile-add {
+  display: flex;
+  min-width: 0;
+  aspect-ratio: var(--epd-ratio, 800 / 480);
+  border: 2px dashed var(--border);
+  background: var(--muted-bg);
+}
+.tile-add-btn {
+  flex: 1 1 auto;
+  font-family: var(--font-display);
+  font-size: 40px;
+  font-weight: 300;
+  line-height: 1;
+}
+.tile-add-btn:focus-visible {
+  outline-offset: -3px;
+}
+.tile-add-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.tile-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.tile-badge {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  max-width: calc(100% - 8px);
+  padding: 1px 5px;
+  font-size: 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* the picture the display shows right now */
+.tile-shown {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 2px 6px;
+  background: #000000;
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  text-align: left;
+}
+/* the display is still building the picture up */
+.tile-shown.is-loading {
+  background-image: linear-gradient(45deg, #555555 25%, transparent 25%, transparent 50%, #555555 50%, #555555 75%, transparent 75%);
+  background-size: 24px 24px;
+  animation: progress-stripe 1.2s linear infinite;
+}
+@media (hover: hover) {
+  .tile-add-btn:not(:disabled):hover {
+    background: var(--btn-face);
+  }
+  .tile-delete:not(:disabled):hover {
+    background: var(--status-err);
+  }
+  .tile-show:hover {
+    background: var(--text-primary);
+    color: #ffffff;
+  }
+  /* with a mouse the actions only show on the picture they belong to */
+  .tile-actions {
+    inset: 0;
+  }
+  .tile-edit {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    background: rgba(0, 0, 0, 0.6);
+    font-size: 12px;
+    opacity: 0;
+    transition: opacity var(--dur-press) ease;
+  }
+  .tile-actions.has-show .tile-edit-text {
+    display: inline;
+  }
+  .tile-show {
+    position: absolute;
+    right: 4px;
+    bottom: 4px;
+    opacity: 0;
+  }
+  .tile-delete {
+    opacity: 0;
+  }
+  .tile:hover .tile-edit,
+  .tile-open:focus-visible + .tile-actions .tile-edit,
+  .tile:hover .tile-show,
+  .tile:focus-within .tile-show,
+  .tile:hover .tile-delete,
+  .tile:focus-within .tile-delete {
+    opacity: 1;
+  }
+  .tile.is-dragging .tile-edit {
+    opacity: 0;
+  }
+}
+
+/* Bild: gallery or download from a URL */
+.source-switch {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 12px;
+}
+.source-switch .seg {
+  flex: 1 1 280px;
+  max-width: 460px;
+}
+/* a second, small line in a segment: "aktiv auf dem Gerät" */
+.seg-btn-stacked {
+  flex-direction: column;
+  gap: 1px;
+}
+
+/* The frame hangs the other way round than its display is built: preview and tiles show the
+   pictures upright, turned by a quarter. */
+.preview-frame[data-turned],
+.tile-grid[data-turned] .tile-open {
+  container-type: size;
+}
+.preview-frame[data-turned] .preview-stage,
+.tile-grid[data-turned] .tile-open img {
+  inset: auto;
+  top: 50%;
+  left: 50%;
+  width: 100cqh;
+  height: 100cqw;
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+
+/* the two buttons below the sliders of the editor share one line */
+#expertControls .btn-row-pair > * {
+  padding-left: 6px;
+  padding-right: 6px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+/* firmware dialog: the backup button below its explanation */
+#offlineOtaBackupNote > span {
+  flex-basis: 100%;
+}
+
+#logDialog .terminal {
+  height: min(50vh, 420px);
+}
+/* the playback settings: a box next to the gallery, or a dialog behind the gear in its head */
+#btnPlaySettings .icon {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.8;
+}
+#playFields {
+  gap: 14px;
+}
+@media (max-width: 899px) {
+  #playCard {
+    display: none;
+  }
+}
+@media (min-width: 900px) {
+  #btnPlaySettings {
+    display: none;
+  }
+}
+
+/* number and unit of the interval in one row */
+.interval-row > .neu-input {
+  flex: 0 0 96px;
+  min-width: 0;
+}
+.interval-row > .neu-select {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+}
+
+/* The editor in its dialog. Phones: a sheet over nearly the whole screen, the boxes edge to edge. */
+dialog.modal.modal-editor {
+  max-height: 96vh;
+  max-height: 96dvh;
+}
+.modal-editor .modal-body {
+  gap: 0;
+  padding: 0 0 calc(12px + var(--safe-b));
+}
+.modal-editor .modal-actions {
+  margin: 0;
+  padding: 12px var(--gutter) 0;
+}
+/* Phones: "Speichern" floats at the bottom right while the dialog scrolls and comes to rest
+   above the other two buttons at its end, so it never covers them. */
+.editor-foot {
+  display: contents;
+}
+.editor-save {
+  position: sticky;
+  bottom: 12px;
+  z-index: 2;
+  align-self: flex-end;
+  margin: 12px var(--gutter) 0;
+  padding: 0 2px 2px 0;
+}
+.editor-save .btn-neu {
+  min-width: 150px;
+  box-shadow: 4px 4px 0px #000000;
+}
+.editor-note {
+  margin-top: 14px;
+}
+
 /* ---------- Step list / FAQ ---------- */
 .step-list {
   list-style: none;
@@ -1804,9 +2236,12 @@ input[type="range"]::-moz-range-thumb {
   }
 }
 
+/* a box that is its head alone */
 .empty-state {
-  align-items: stretch;
-  gap: 16px;
+  padding-bottom: 0;
+}
+.empty-state .card-head {
+  border-bottom: 0;
 }
 
 /* ---------- Terminal ---------- */
@@ -1910,36 +2345,6 @@ input[type="range"]::-moz-range-thumb {
 }
 
 /* ---------- Help line and log at the end of the "Gerät" view ---------- */
-.view-foot {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 12px var(--gutter);
-}
-.view-foot-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-.btn-neu.log-btn {
-  flex-shrink: 0;
-}
-/* pressed in while the log is open */
-.btn-neu.log-btn[aria-expanded="true"] {
-  background-color: #000000;
-  color: #ffffff;
-  box-shadow: 0px 0px 0px #000000;
-  left: 1px;
-  top: 1px;
-}
-.log-panel {
-  animation: view-in var(--dur) var(--ease-out);
-}
-.log-panel .terminal {
-  height: min(38vh, 300px);
-}
-
 /* ---------- Spinner ---------- */
 .spinner {
   width: 50px;
@@ -2050,6 +2455,11 @@ dialog::backdrop {
 }
 .modal-actions > .btn-grow {
   flex-grow: 2;
+}
+/* connect dialog: the two ways side by side, "Abbrechen" below them */
+#connectDialog .modal-actions > #btnCancelConnectDialog {
+  order: 1;
+  flex-basis: 100%;
 }
 
 .message-box {
@@ -2253,56 +2663,6 @@ dialog.transfer::backdrop {
   border-left: 6px solid var(--status-err);
 }
 
-/* ---------- Environment banner (dev / preview build) ---------- */
-.env-banner {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 3px var(--gutter);
-  white-space: nowrap; /* always one line: the long text is shortened on phones */
-  background-color: var(--status-warn);
-  border-bottom: 2px solid var(--border);
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 12px;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  text-align: center;
-}
-.env-banner-more {
-  display: none; /* shown from 600px up */
-}
-.env-banner-btn {
-  flex-shrink: 0;
-  min-height: 32px;
-  padding: 2px 12px;
-  background: #ffffff;
-  border: 2px solid var(--border);
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 11px;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
-  transition:
-    background-color var(--dur-press) ease-out,
-    color var(--dur-press) ease-out;
-}
-.env-banner-btn:active {
-  background: var(--btn-pressed);
-  color: #ffffff;
-}
-@media (hover: hover) {
-  .env-banner-btn:hover {
-    background: var(--text-primary);
-    color: #ffffff;
-  }
-}
-/* the sticky header is taller while the banner is shown */
-.has-env-banner {
-  --header-h: 100px;
-}
-
 /* ---------- Breakpoints ---------- */
 /* Phones: the header (title, version switch, connect button) stays on one line.
    Ordered from wide to narrow, so the narrower rule wins. */
@@ -2358,6 +2718,100 @@ dialog.transfer::backdrop {
   .modal-actions > *,
   .modal-actions > .btn-grow {
     flex: 0 0 auto;
+  }
+  /* explanations take less room on a phone */
+  .card-desc {
+    line-height: 1.35;
+  }
+  /* connect dialog: Bluetooth, USB, and "Abbrechen" at the bottom */
+  #connectDialog .modal-actions > #btnCancelConnectDialog {
+    order: 0;
+    flex-basis: auto;
+  }
+  /* Gerät on a phone: the values of the device as one block from edge to edge, like the boxes
+     below it. The name gets a line of its own and is shown in full. */
+  .view > .device-strip {
+    margin-bottom: 0;
+  }
+  .view > .device-strip > .device-strip-inner {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0;
+    padding: 0;
+  }
+  .view > .device-strip .chip {
+    padding: 6px 10px;
+    border-width: 0 2px 2px 0;
+    box-shadow: none;
+  }
+  .view > .device-strip .chip:last-child,
+  .view > .device-strip #chipDevice {
+    border-right-width: 0;
+  }
+  .view > .device-strip #chipDevice {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .view > .device-strip #chipDevice [data-short] {
+    font-size: 12px;
+  }
+  .view > .device-strip #chipDevice [data-short]::after {
+    content: none;
+  }
+  /* the editor fills the whole screen */
+  dialog.modal.modal-editor {
+    height: 100vh;
+    height: 100dvh;
+    max-height: none;
+    border-top-width: 0;
+  }
+  /* Bild on a phone: the switch between gallery and URL from edge to edge, without gaps */
+  .source-switch {
+    margin-bottom: 0;
+  }
+  .source-switch .seg {
+    flex: 1 1 auto;
+    max-width: none;
+    gap: 0;
+    padding: 0;
+  }
+  .source-switch .seg-btn,
+  .source-switch .seg-btn[aria-pressed="true"] {
+    left: 0;
+    top: 0;
+    border-width: 0 2px 2px 0;
+    box-shadow: none;
+  }
+  .source-switch .seg-btn:last-child {
+    border-right-width: 0;
+  }
+  /* "Synchronisieren" floats at the bottom right, above the navigation */
+  .sync-float {
+    position: fixed;
+    z-index: 90;
+    right: var(--gutter);
+    bottom: calc(var(--nav-h) + var(--safe-b) + 12px);
+    padding: 0 4px 4px 0;
+    width: auto;
+  }
+  .sync-float > .btn-neu {
+    flex: 0 0 auto;
+    min-width: 170px;
+    box-shadow: 4px 4px 0px #000000;
+  }
+  /* room at the end of the page, so that the button covers nothing there */
+  #viewEditor {
+    padding-bottom: 72px;
+  }
+  /* a moving view would take the floating button with it */
+  .view {
+    animation-name: view-fade;
+  }
+  /* messages appear above the floating button */
+  .toast {
+    bottom: calc(var(--nav-h) + var(--safe-b) + 76px);
   }
   /* two buttons side by side on a phone: slightly smaller type keeps each label on one line */
   .btn-row-pair > * {
@@ -2444,13 +2898,11 @@ dialog.transfer::backdrop {
   }
   /* from here on the boxes float on the canvas: side margin, full border */
   .app-main {
+    margin-top: 0;
     padding: var(--gutter);
   }
   .bleed-pad {
     padding: 0;
-  }
-  .view-foot {
-    padding: 12px 0 0;
   }
   .editor-send > * {
     flex: 0 1 320px;
@@ -2475,9 +2927,6 @@ dialog.transfer::backdrop {
   .banner-info {
     border-left-width: 6px;
   }
-  .env-banner-more {
-    display: inline;
-  }
 
   /* centred dialog card instead of a bottom sheet */
   dialog.modal {
@@ -2490,6 +2939,37 @@ dialog.transfer::backdrop {
   }
   dialog.modal.modal-wide {
     width: min(640px, calc(100vw - 48px));
+  }
+  dialog.modal.modal-editor {
+    width: min(1120px, calc(100vw - 48px));
+    overflow: hidden; /* the content scrolls inside */
+  }
+  .modal-editor .modal-body {
+    gap: 14px;
+    padding: 16px;
+  }
+  /* one row at the bottom right: close, download, save */
+  .editor-foot {
+    display: flex;
+    flex-direction: row-reverse;
+    justify-content: flex-start;
+    gap: 12px;
+  }
+  .editor-save {
+    position: static;
+    margin: 0;
+    padding: 2px 2px 4px 2px;
+  }
+  .editor-save .btn-neu {
+    width: 190px;
+    box-shadow: 2px 2px 0px #000000;
+  }
+  .modal-editor .modal-actions {
+    padding: 2px 2px 4px 2px;
+    flex: 0 0 auto;
+  }
+  .modal-editor .modal-actions > * {
+    flex: 0 0 190px;
   }
   dialog.modal[open] {
     animation: dialog-in 0.16s var(--ease-out);
@@ -2506,6 +2986,13 @@ dialog.transfer::backdrop {
   }
   .modal-actions > .btn-grow {
     flex-grow: 0;
+  }
+  /* connect dialog: USB and Bluetooth share the width, in line with "Abbrechen" below them */
+  #connectDialog .modal-actions > * {
+    flex: 1 1 0;
+  }
+  #connectDialog .modal-actions > #btnCancelConnectDialog {
+    flex: 1 1 100%;
   }
 }
 
@@ -2585,7 +3072,13 @@ dialog.transfer::backdrop {
   }
   .editor-preview {
     position: sticky;
-    top: calc(var(--header-h) + 16px);
+    top: 0; /* inside the scrolling dialog */
+  }
+  .gallery-layout {
+    grid-template-columns: minmax(0, 1.3fr) minmax(320px, 0.7fr);
+  }
+  .tile-grid {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   }
   .grid-2 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
