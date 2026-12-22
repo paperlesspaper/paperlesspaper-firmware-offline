@@ -81,6 +81,7 @@ export class DeviceBleInterface {
     this.CHARGER_MODE_UUID = "1000000a-0000-0000-0000-000000000001"; // READ/WRITE
     this.SETTINGS_URL_UUID = "1000000b-0000-0000-0000-000000000001"; // READ/WRITE
     this.AUTO_ROTATION_UUID = "1000000c-0000-0000-0000-000000000001"; // READ/WRITE
+    this.KEEP_PICTURE_UUID = "10000010-0000-0000-0000-000000000001"; // READ/WRITE
     this.FIRMWARE_VERSION_UUID = "1000000d-0000-0000-0000-000000000001"; // READ
     this.GALLERY_STATE_UUID = "1000000e-0000-0000-0000-000000000001"; // READ/NOTIFY
     this.READ_DATA_UUID = "1000000f-0000-0000-0000-000000000001"; // READ
@@ -468,6 +469,14 @@ export class DeviceBleInterface {
           console.warn("Auto Rotation not supported by this firmware", e);
         }
 
+        try {
+          const keepPictureChar = await this.settingsService.getCharacteristic(this.KEEP_PICTURE_UUID);
+          const keepPictureVal = new TextDecoder().decode(await keepPictureChar.readValue());
+          settings.keepPictureOnError = keepPictureVal === "1" || keepPictureVal === "true";
+        } catch (e) {
+          console.warn("Keep picture on error not supported by this firmware", e);
+        }
+
         const settingsUrlChar = await this.settingsService.getCharacteristic(this.SETTINGS_URL_UUID);
         settings.settingsUrl = new TextDecoder().decode(await settingsUrlChar.readValue()).replace(/\0/g, "");
       } catch (e) {}
@@ -720,6 +729,13 @@ export class DeviceBleInterface {
         const autoRotationChar = await this.settingsService.getCharacteristic(this.AUTO_ROTATION_UUID);
         await autoRotationChar.writeValue(encoder.encode(settings.autoRotation ? "1" : "0"));
 
+        try {
+          const keepPictureChar = await this.settingsService.getCharacteristic(this.KEEP_PICTURE_UUID);
+          await keepPictureChar.writeValue(encoder.encode(settings.keepPictureOnError ? "1" : "0"));
+        } catch (e) {
+          console.warn("Keep picture on error not supported by this firmware", e);
+        }
+
         const settingsUrlChar = await this.settingsService.getCharacteristic(this.SETTINGS_URL_UUID);
         await settingsUrlChar.writeValue(encoder.encode(settings.settingsUrl || ""));
       } catch (e) {
@@ -751,6 +767,7 @@ export class DeviceBleInterface {
       if (type === "motionWakeup") charUUID = this.MOTION_WAKEUP_UUID;
       if (type === "chargerMode") charUUID = this.CHARGER_MODE_UUID;
       if (type === "autoRotation") charUUID = this.AUTO_ROTATION_UUID;
+      if (type === "keepPictureOnError") charUUID = this.KEEP_PICTURE_UUID;
 
       if (charUUID) {
         const char = await this.settingsService.getCharacteristic(charUUID);

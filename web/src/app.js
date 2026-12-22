@@ -161,6 +161,7 @@ const settingHttpAuthPassword = $("settingHttpAuthPassword");
 const settingMotionWakeup = $("settingMotionWakeup");
 const settingChargerMode = $("settingChargerMode");
 const settingAutoRotation = $("settingAutoRotation");
+const settingKeepPicture = $("settingKeepPicture");
 
 const galleryGrid = $("galleryGrid");
 const galleryFileInput = $("galleryFileInput");
@@ -907,6 +908,7 @@ bleInterface.onSettingsLoaded = (settings) => {
   if (settings.motionWakeup !== undefined) settingMotionWakeup.checked = settings.motionWakeup;
   if (settings.chargerMode !== undefined) settingChargerMode.checked = settings.chargerMode;
   if (settings.autoRotation !== undefined) settingAutoRotation.checked = settings.autoRotation;
+  if (settings.keepPictureOnError !== undefined) settingKeepPicture.checked = settings.keepPictureOnError;
   if (settings.settingsUrl !== undefined && !keepForm) settingSettingsUrl.value = settings.settingsUrl;
   if (settings.wifiSsid !== undefined) {
     wifiSsid.value = settings.wifiSsid;
@@ -996,6 +998,7 @@ async function saveDeviceSettings() {
     motionWakeup: settingMotionWakeup.checked,
     chargerMode: settingChargerMode.checked,
     autoRotation: settingAutoRotation.checked,
+    keepPictureOnError: settingKeepPicture.checked,
     settingsUrl: settingSettingsUrl.value,
   };
 
@@ -1149,6 +1152,7 @@ $("btnApplyJson").addEventListener("click", async () => {
   const chargerIgnored = Boolean(tempJsonSettings.chargerMode) && !settingChargerMode.checked;
   if (tempJsonSettings.chargerMode === false) settingChargerMode.checked = false;
   if (tempJsonSettings.autoRotation !== undefined) settingAutoRotation.checked = Boolean(tempJsonSettings.autoRotation);
+  if (tempJsonSettings.keepPictureOnError !== undefined) settingKeepPicture.checked = Boolean(tempJsonSettings.keepPictureOnError);
   updateTimeoutHint();
   markSettingsDirty(true);
 
@@ -1179,6 +1183,7 @@ async function saveSwitch(input, type, label) {
 
 settingMotionWakeup.addEventListener("change", () => saveSwitch(settingMotionWakeup, "motionWakeup", "Motion Wakeup"));
 settingAutoRotation.addEventListener("change", () => saveSwitch(settingAutoRotation, "autoRotation", "Auto Rotation"));
+settingKeepPicture.addEventListener("change", () => saveSwitch(settingKeepPicture, "keepPictureOnError", "Bild bei Fehlern behalten"));
 settingChargerMode.addEventListener("change", async () => {
   if (settingChargerMode.checked) {
     // Charging non-rechargeable cells is a safety hazard: ask before switching it on.
