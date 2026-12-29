@@ -64,6 +64,11 @@ class _Controller(ESP32HardwareController):
         with self._lock:
             return self.archive + list(self.log_history)
 
+    def add_lines(self, lines):
+        """Log lines read elsewhere while the port was not open here (a USB session)."""
+        with self._lock:
+            self.log_history.extend(lines)
+
 
 class OfflineDevice:
     def __init__(self, target):
@@ -242,7 +247,7 @@ class OfflineDevice:
             except TimeoutError:
                 if not self.ctrl.get_logs():
                     # The COM port came back after the boot log (13" board). Setup mode
-                    # lasts 30 s, so the BLE scan that follows shows whether it is active.
+                    # lasts 20 s, so the BLE scan that follows shows whether it is active.
                     print(f"ℹ️ [{self.target.name}] Boot log missed, continuing with the BLE scan.")
                     return
                 if attempt == 2:

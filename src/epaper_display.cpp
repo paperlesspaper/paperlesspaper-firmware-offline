@@ -1,11 +1,9 @@
 #include "epaper_display.h"
+#include "storage.h"
+#include "usb_link.h"
 #include <Arduino.h>
-#include <SerialFlash.h>
 #include <WiFi.h>
 #include <qrcode.h>
-
-// Externs from main.cpp
-extern SerialFlashFile saveFile;
 
 DisplayInfo displayInfos = {
     .version = false,
@@ -50,6 +48,11 @@ DisplayType display(GxEPD2_730c_GDEP073E01(/*CS=*/CS_EPD_PIN, /*DC=*/DC_PIN, /*R
 #endif
 
 U8G2_FOR_ADAFRUIT_GFX u8g2_for_adafruit_gfx;
+
+// init() sets the speed of the serial line: a USB session keeps its own
+static void displayInit() {
+   display.init(UsbLink::baudRate());
+}
 
 void setDisplayData(const char *clientId, int vddValue) {
    if (clientId) {
@@ -103,7 +106,7 @@ void displayTypeDetect() {
    uint8_t patternOKRA2[2] = {0x33, 0x00}; // Das zweite Byte wird bei OKRA 2 manchmal nicht gesendet, wir prüfen primär das erste
 
    display.enableQuickRefresh(displaySettings.displayQuickRefreshTime, false);
-   display.init(115200);
+   displayInit();
 
    epd_spi_bus->endTransaction();
 
@@ -282,225 +285,99 @@ void displayOverlays(DisplayType &display, DisplayInfo displayData, bool invertC
    }
 }
 
-int setImageFromFS_7inch(String fileName) {
-   epaperIsUpdating = true;
-   saveFile = SerialFlash.open(fileName.c_str());
-   if (!saveFile) {
-      Serial.println("[BMP] File missing");
-      epaperIsUpdating = false;
+// Offset of the pixel data in a stored picture: a BMP file or the bare display payload. -1: not usable.
+static int storedImageOffset(StoreFile &imageFile) {
+   uint8_t magic[2] = {0, 0};
+   int offsetData = 0;
+   if (!imageFile.seek(0) || imageFile.read(magic, 2) != 2) {
+      Serial.println("[BMP] Stored picture is empty");
       return -1;
    }
-
-   uint16_t width = EPD_WIDTH;
-   uint16_t height = EPD_HEIGHT;
-   int offsetData = 0;
-
-   // Check if the file is a standard BMP (starts with 'BM')
-   uint8_t magic[2] = {0xFF, 0xFF};
-   if (saveFile.read(magic, 2) == 2 && !(magic[0] == 0xFF && magic[1] == 0xFF)) {
-      if (magic[0] == 'B' && magic[1] == 'M') {
-         // It's a standard BMP file. Read the pixel data offset at byte 0x0A
-         saveFile.seek(0x0A);
-         uint32_t bmpOffset = 0;
-         saveFile.read((uint8_t *)&bmpOffset, 4);
-         offsetData = bmpOffset;
-         Serial.printf("[BMP] Detected Windows BMP. Pixel Data starts at offset: %d\n", offsetData);
-      }
-      else {
-         Serial.println("[BMP] Detected RAW payload (no BM magic). Reading from byte 0.");
-      }
+   if (magic[0] == 'B' && magic[1] == 'M') {
+      // It's a standard BMP file. Read the pixel data offset at byte 0x0A
+      uint32_t bmpOffset = 0;
+      imageFile.seek(0x0A);
+      imageFile.read((uint8_t *)&bmpOffset, 4);
+      offsetData = bmpOffset;
+      Serial.printf("[BMP] Detected Windows BMP. Pixel Data starts at offset: %d\n", offsetData);
    }
    else {
-      Serial.println("[BMP] Image slot is empty/erased");
-      saveFile.close();
-      epaperIsUpdating = false;
-      return -1;
+      Serial.println("[BMP] Detected RAW payload (no BM magic). Reading from byte 0.");
    }
-
-   Serial.printf("[BMP] Loading Image H: %d W: %d\n", height, width);
-
-   if (width > EPD_WIDTH || height > EPD_HEIGHT || offsetData < 0 ||
-       saveFile.size() < (uint32_t)offsetData + (EPD_WIDTH * EPD_HEIGHT / 2)) {
+   if (offsetData < 0 || imageFile.size() < (uint32_t)offsetData + (EPD_WIDTH * EPD_HEIGHT / 2)) {
       Serial.printf("[BMP] Image invalid or smaller than required payload!\n");
-      saveFile.close();
-      epaperIsUpdating = false;
       return -1;
    }
-
-   display.enableQuickRefresh(displaySettings.displayQuickRefreshTime, false);
-   display.init(115200);
-   display.setRotation(displaySettings.rotationPicture);
-   display.setFullWindow();
-   Serial.print("[EPD] Update Display... \n");
-
-   int bufferSize = width / 2;
-   uint8_t *lineBuffer = (uint8_t *)malloc(bufferSize);
-   if (!lineBuffer) {
-      saveFile.close();
-      epaperIsUpdating = false;
-      return -1;
-   }
-
-   display.firstPage();
-   do {
-      display.fillScreen(GxEPD_WHITE);
-      saveFile.seek(offsetData);
-
-      for (int y = 0; y < height; y++) {
-         saveFile.read(lineBuffer, bufferSize);
-         for (int x = 0; x < width; x++) {
-            uint8_t colorData = lineBuffer[x / 2];
-            uint8_t colorNibble = (x % 2 == 0) ? (colorData >> 4) : (colorData & 0x0F);
-            if (colorNibble != 6) { // Optimization: display is already filled with WHITE (6)
-               display.drawPixel(x, y, getColor(colorNibble));
-            }
-         }
-      }
-   }
-   while (display.nextPage());
-
-   free(lineBuffer);
-   saveFile.close();
-   Serial.println("[EPD] End Draw...");
-   epaperIsUpdating = false;
-   return 0;
+   return offsetData;
 }
 
-int setImageFromFS_13inch(String fileName, bool doRefresh) {
+#ifdef EPD_TYPE_13INCH
+// The panel is 1200 x 1600: two controllers side by side, each takes 600 pixels (300 bytes) of a row.
+int setImageFromRows(ImageRowRewind rewind, ImageRowReader readRow, void *context, bool doRefresh) {
    epaperIsUpdating = true;
-   saveFile = SerialFlash.open(fileName.c_str());
-   if (!saveFile) {
-      Serial.println("[BMP] File missing");
-      epaperIsUpdating = false;
-      return -1;
-   }
+   const int rowBytes = EPD_HEIGHT / 2;
+   const int halfBytes = rowBytes / 2;
+   const int height = EPD_WIDTH;
 
-   uint16_t width = EPD_WIDTH;
-   uint16_t height = EPD_HEIGHT;
-   int offsetData = 0;
-
-   // Check if the file is a standard BMP (starts with 'BM')
-   uint8_t magic[2] = {0xFF, 0xFF};
-   saveFile.seek(0);
-   if (saveFile.read(magic, 2) == 2 && !(magic[0] == 0xFF && magic[1] == 0xFF)) {
-      if (magic[0] == 'B' && magic[1] == 'M') {
-         // It's a standard BMP file. Read the pixel data offset at byte 0x0A
-         saveFile.seek(0x0A);
-         uint32_t bmpOffset = 0;
-         saveFile.read((uint8_t *)&bmpOffset, 4);
-         offsetData = bmpOffset;
-         Serial.printf("[BMP] Detected Windows BMP. Pixel Data starts at offset: %d\n", offsetData);
-      }
-      else {
-         Serial.println("[BMP] Detected RAW payload (no BM magic). Reading from byte 4.");
-         offsetData = 0;
+   // Rows per block: an even divisor of the height (the window counts in double rows).
+   static const int blockSizes[] = {50, 20, 10};
+   int blockRows = 0;
+   uint8_t *block = nullptr;
+   for (int size : blockSizes) {
+      block = (uint8_t *)malloc(size * rowBytes);
+      if (block) {
+         blockRows = size;
+         break;
       }
    }
-   else {
-      Serial.println("[BMP] Image slot is empty/erased");
-      saveFile.close();
-      epaperIsUpdating = false;
-      return -1;
-   }
-
-   Serial.printf("[BMP] Loading Image H: %d W: %d\n", height, width);
-
-   if (width > EPD_WIDTH || height > EPD_HEIGHT || offsetData < 0 ||
-       saveFile.size() < (uint32_t)offsetData + (EPD_WIDTH * EPD_HEIGHT / 2)) {
-      Serial.printf("[BMP] Image invalid or smaller than required payload!\n");
-      saveFile.close();
+   if (!block) {
+      Serial.println("[EPD] Not enough memory to send the picture.");
       epaperIsUpdating = false;
       return -1;
    }
 
    display.enableQuickRefresh(displaySettings.displayQuickRefreshTime, false);
-   display.init(115200);
-   display.clearScreen(0x01); // Clear screen memory
+   displayInit();
+   display.epd2.writeImage(nullptr, 0, 0, 0, 0); // an empty area: only sets the controllers up
 
-   // EPD physical resolution is 1200x1600 (2 controllers of 600x1600 each)
-   const int physWidth = EPD_HEIGHT;
-   const int physHeight = EPD_WIDTH;
+   Serial.println("[EPD] Streaming Image to Display... ");
+   const uint32_t start = millis();
+   const bool rotate180 = (displaySettings.rotationPicture > 0);
+   bool ok = rewind(context);
+   for (int y = 0; y < height && ok; y += blockRows) {
+      ok = readRow(context, block, blockRows * rowBytes);
+      if (!ok)
+         break;
 
-   int numChunks = 16;
-   int linesPerChunk = physHeight / numChunks;
-   int bytesPerHalfLine = physWidth / 4;
-
-   uint8_t *chunkBuffer = (uint8_t *)malloc(linesPerChunk * bytesPerHalfLine);
-   if (!chunkBuffer) {
-      Serial.println("[BMP] Malloc for 16 chunks failed! Trying 32 chunks...");
-      numChunks = 32;
-      linesPerChunk = physHeight / numChunks;
-      chunkBuffer = (uint8_t *)malloc(linesPerChunk * bytesPerHalfLine);
-
-      if (!chunkBuffer) {
-         Serial.println("[BMP] Malloc for 32 chunks failed! Trying 64 chunks...");
-         numChunks = 64;
-         linesPerChunk = physHeight / numChunks;
-         chunkBuffer = (uint8_t *)malloc(linesPerChunk * bytesPerHalfLine);
-
-         if (!chunkBuffer) {
-            Serial.println("[BMP] Malloc for 64 chunks failed! Aborting.");
-            saveFile.close();
-            epaperIsUpdating = false;
-            return -1;
+      // colour codes of the picture -> codes of the panel
+      for (int i = 0; i < blockRows * rowBytes; i++)
+         block[i] = (getColor(block[i] >> 4) << 4) | getColor(block[i] & 0x0F);
+      if (rotate180) {
+         // every half row backwards, pixel by pixel
+         for (uint8_t *half = block; half < block + blockRows * rowBytes; half += halfBytes) {
+            for (int a = 0, b = halfBytes - 1; a < b; a++, b--) {
+               const uint8_t left = half[a];
+               half[a] = (half[b] << 4) | (half[b] >> 4);
+               half[b] = (left << 4) | (left >> 4);
+            }
          }
       }
-   }
 
-   Serial.println("[EPD] Streaming Partial Image to Display... ");
-   const bool rotate180 = (displaySettings.rotationPicture > 0);
+      // The window is set per block, so the blocks may come in any order: turned by 180°, the
+      // first rows of the picture are the last ones of the panel.
+      const int firstRow = rotate180 ? (height - y - blockRows) : y;
+      const uint16_t HRED = rowBytes * 2 - 1; // 1199
+      const uint16_t VRST = firstRow / 2;
+      const uint16_t VRED = (firstRow + blockRows) / 2 - 1;
 
-   for (int half = 0; half < 2; half++) {
-      int csPin = (half == 0) ? CS_EPD_PIN : EPD_CS_S;
-
-      for (int chunk = 0; chunk < numChunks; chunk++) {
-         int yImageStart = chunk * linesPerChunk;
-
-         uint16_t xStartCtrl = 0;
-         uint16_t xPixel = physWidth / 2; // 600 Pixel
-         uint16_t HRST = xStartCtrl * 2;
-         uint16_t HRED = (xStartCtrl + xPixel) * 2 - 1; // 1199
-         uint16_t VRST = yImageStart / 2;
-         uint16_t VRED = (yImageStart + linesPerChunk) / 2 - 1;
-
-         for (int i = 0; i < linesPerChunk; i++) {
-            int lineOnDisplay = yImageStart + i;
-            int lineInImage = rotate180 ? (physHeight - 1 - lineOnDisplay) : lineOnDisplay;
-            int srcHalf = rotate180 ? (1 - half) : half;
-
-            int byteOffsetInImage = (lineInImage * 600) + (srcHalf * 300);
-            saveFile.seek(offsetData + byteOffsetInImage);
-
-            if (rotate180) {
-               uint8_t tempLine[300];
-               if (saveFile.read(tempLine, bytesPerHalfLine) != (uint32_t)bytesPerHalfLine) {
-                  free(chunkBuffer);
-                  saveFile.close();
-                  epaperIsUpdating = false;
-                  return -1;
-               }
-               for (int b = 0; b < bytesPerHalfLine; b++) {
-                  uint8_t origByte = tempLine[bytesPerHalfLine - 1 - b];
-                  // swap nibbles: left pixel becomes right pixel, right pixel becomes left pixel
-                  chunkBuffer[i * bytesPerHalfLine + b] = ((origByte & 0x0F) << 4) | (origByte >> 4);
-               }
-            }
-            else {
-               if (saveFile.read(chunkBuffer + i * bytesPerHalfLine, bytesPerHalfLine) != (uint32_t)bytesPerHalfLine) {
-                  free(chunkBuffer);
-                  saveFile.close();
-                  epaperIsUpdating = false;
-                  return -1;
-               }
-            }
-         }
-         SPI.beginTransaction(SPISettings(DISPLAY_SPI_SPEED, MSBFIRST, SPI_MODE0));
-
+      SPI.beginTransaction(SPISettings(DISPLAY_SPI_SPEED, MSBFIRST, SPI_MODE0));
+      for (int half = 0; half < 2; half++) {
+         const int csPin = (half == 0) ? CS_EPD_PIN : EPD_CS_S;
          // PTLW (Partial Window) Command Setting 0x83
          digitalWrite(csPin, LOW);
          SPI.transfer(0x83);
-         SPI.transfer(HRST >> 8);
-         SPI.transfer(HRST & 0xFF);
+         SPI.transfer(0x00); // HRST
+         SPI.transfer(0x00);
          SPI.transfer(HRED >> 8);
          SPI.transfer(HRED & 0xFF);
          SPI.transfer(VRST >> 8);
@@ -516,26 +393,24 @@ int setImageFromFS_13inch(String fileName, bool doRefresh) {
          // DTM command 0x10
          digitalWrite(csPin, LOW);
          SPI.transfer(0x10);
-
-         // Hardware LUT conversion
-         for (int i = 0; i < linesPerChunk * bytesPerHalfLine; i++) {
-            uint8_t low = getColor(chunkBuffer[i] & 0x0F);
-            uint8_t high = getColor(chunkBuffer[i] >> 4);
-            // uint8_t raw = chunkBuffer[i];
-            chunkBuffer[i] = (high << 4) | low;
+         const int sourceHalf = rotate180 ? (1 - half) : half;
+         for (int i = 0; i < blockRows; i++) {
+            const int row = rotate180 ? (blockRows - 1 - i) : i;
+            SPI.writeBytes(block + row * rowBytes + sourceHalf * halfBytes, halfBytes);
          }
-
-         SPI.writeBytes(chunkBuffer, linesPerChunk * bytesPerHalfLine);
          digitalWrite(csPin, HIGH);
-
-         SPI.endTransaction();
-         delay(1);
       }
+      SPI.endTransaction();
+      delay(1);
    }
+   free(block);
 
-   free(chunkBuffer);
-
-   Serial.println("[EPD] End Partial Streaming... Refreshing now.");
+   if (!ok) {
+      Serial.println("[EPD] Picture not readable, display not refreshed");
+      epaperIsUpdating = false;
+      return -1;
+   }
+   Serial.printf("[EPD] Image sent in %u ms. Refreshing now.\n", (unsigned)(millis() - start));
 
    // PTLW (Partial Window) für beide Controller wieder deaktivieren,
    // damit der nachfolgende Refresh (DRF) den gesamten Bildschirm erfasst!
@@ -556,30 +431,176 @@ int setImageFromFS_13inch(String fileName, bool doRefresh) {
    if (doRefresh) {
       display.refresh();
    }
-
-   saveFile.close();
    epaperIsUpdating = false;
    return 0;
 }
+#else
+int setImageFromRows(ImageRowRewind rewind, ImageRowReader readRow, void *context, bool doRefresh) {
+   epaperIsUpdating = true;
+   const int width = EPD_WIDTH;
+   const int height = EPD_HEIGHT;
+   const int bufferSize = width / 2;
+   uint8_t *lineBuffer = (uint8_t *)malloc(bufferSize);
+   if (!lineBuffer) {
+      epaperIsUpdating = false;
+      return -1;
+   }
+
+   display.enableQuickRefresh(displaySettings.displayQuickRefreshTime, false);
+   displayInit();
+   display.setRotation(displaySettings.rotationPicture);
+   display.setFullWindow();
+   Serial.print("[EPD] Update Display... \n");
+
+   bool ok = true;
+   display.firstPage();
+   do {
+      display.fillScreen(GxEPD_WHITE);
+      ok = rewind(context);
+      for (int y = 0; y < height && ok; y++) {
+         ok = readRow(context, lineBuffer, bufferSize);
+         for (int x = 0; x < width && ok; x++) {
+            uint8_t colorData = lineBuffer[x / 2];
+            uint8_t colorNibble = (x % 2 == 0) ? (colorData >> 4) : (colorData & 0x0F);
+            if (colorNibble != 6) { // Optimization: display is already filled with WHITE (6)
+               display.drawPixel(x, y, getColor(colorNibble));
+            }
+         }
+      }
+      if (!ok)
+         break; // nothing is refreshed: the picture on the display stays
+   }
+   while (display.nextPage());
+
+   free(lineBuffer);
+   if (!ok) {
+      Serial.println("[EPD] Picture not readable, display not refreshed");
+      display.powerOff();
+   }
+   Serial.println("[EPD] End Draw...");
+   epaperIsUpdating = false;
+   return ok ? 0 : -1;
+}
+#endif
+
+struct StoredRows
+{
+   StoreFile *file;
+   uint32_t offset;
+};
+
+static bool storedRowsRewind(void *context) {
+   StoredRows *rows = (StoredRows *)context;
+   return rows->file->seek(rows->offset);
+}
+
+static bool storedRowsRead(void *context, uint8_t *row, int len) {
+   return ((StoredRows *)context)->file->read(row, len) == (uint32_t)len;
+}
 
 int setImageFromFS(String fileName, bool doRefresh) {
-#ifdef EPD_TYPE_13INCH
-   int result = setImageFromFS_13inch(fileName, doRefresh);
-#else
-   int result = setImageFromFS_7inch(fileName);
-#endif
+   int result = -1;
+   StoreFile imageFile;
+   if (!imageFile.openRead(fileName.c_str())) {
+      Serial.println("[BMP] File missing");
+   }
+   else {
+      const int offsetData = storedImageOffset(imageFile);
+      if (offsetData >= 0) {
+         Serial.printf("[BMP] Loading Image H: %d W: %d\n", EPD_HEIGHT, EPD_WIDTH);
+         StoredRows rows = {&imageFile, (uint32_t)offsetData};
+         result = setImageFromRows(storedRowsRewind, storedRowsRead, &rows, doRefresh);
+      }
+   }
    // Stable marker line for the HIL testbench (0 = image shown, <0 = error)
    Serial.printf("[EPD] Set Image Done: %d\n", result);
    return result;
 }
 
+// Colors: 0:Black 1:Blue 2:Green 3:Red 4:XX 5:Yellow 6:White
+void displayNoiseTest(int16_t x, int16_t y, int16_t w, int16_t h, bool doQuickRefresh) {
+   static const uint16_t noiseColors[6] = {
+       GxEPD_BLACK, GxEPD_WHITE, GxEPD_YELLOW,
+       GxEPD_RED, GxEPD_BLUE, GxEPD_GREEN};
+
+   display.enableQuickRefresh(displaySettings.displayQuickRefreshTime, doQuickRefresh);
+   display.init(115200);
+   display.setRotation(0);
+
+   const int16_t dispW = display.width();
+   const int16_t dispH = display.height();
+   const bool isPartial = (w > 0 && h > 0);
+
+   if (isPartial) {
+      if (x < 0) {
+         w += x;
+         x = 0;
+      }
+      if (y < 0) {
+         h += y;
+         y = 0;
+      }
+      if (x >= dispW || y >= dispH || w <= 0 || h <= 0) {
+         Serial.println("[EPD] NoiseTest: rectangle out of bounds");
+         return;
+      }
+      if (x + w > dispW)
+         w = dispW - x;
+      if (y + h > dispH)
+         h = dispH - y;
+      display.setPartialWindow(x, y, w, h);
+      Serial.printf("[EPD] NoiseTest PARTIAL (%d, %d, %d x %d)\n", x, y, w, h);
+   }
+   else {
+      x = 0;
+      y = 0;
+      w = dispW;
+      h = dispH;
+      display.setFullWindow();
+      Serial.printf("[EPD] NoiseTest FULL (%d x %d)\n", w, h);
+   }
+
+   const uint32_t baseSeed = esp_random() | 1UL;
+   const uint16_t totalPages = display.pages();
+   const int16_t pageH = (dispH + totalPages - 1) / totalPages;
+   uint16_t pageIdx = 0;
+
+   unsigned long startMs = millis();
+   display.firstPage();
+   do {
+      uint16_t p = pageIdx % totalPages;
+      int16_t pyStart = y + p * pageH;
+      int16_t pyEnd = pyStart + pageH;
+      if (pyEnd > y + h)
+         pyEnd = y + h;
+
+      for (int16_t py = pyStart; py < pyEnd; py++) {
+         uint32_t rng = baseSeed ^ (uint32_t(py + 1) * 0x9E3779B9UL);
+         if (rng == 0)
+            rng = 0x6D2B79F5UL;
+         for (int16_t px = x; px < x + w; px++) {
+            rng ^= rng << 13;
+            rng ^= rng >> 17;
+            rng ^= rng << 5;
+            display.drawPixel(px, py, noiseColors[rng % 6]);
+         }
+         if ((py & 0x0F) == 0)
+            yield();
+      }
+      pageIdx++;
+   }
+   while (display.nextPage());
+
+   Serial.printf("[EPD] NoiseTest done in %lu ms\n", millis() - startMs);
+}
+
 void displayWipe(bool quick) {
    if (quick) {
       display.enableQuickRefresh(displaySettings.displayQuickRefreshTime, true);
-      display.init(115200);
+      displayInit();
    }
    else {
-      display.init(115200);
+      displayInit();
    }
 
    display.clearScreen(0x01);
@@ -598,7 +619,7 @@ void displaySetText(String info, bool isBlackboard, bool quickRefresh, String in
          backGround = GxEPD_BLACK;
       }
       display.enableQuickRefresh(displaySettings.displayQuickRefreshTime, true);
-      display.init(115200);
+      displayInit();
    }
    else {
       if (isBlackboard) {
@@ -607,7 +628,7 @@ void displaySetText(String info, bool isBlackboard, bool quickRefresh, String in
          backGround = GxEPD_BLACK_I;
       }
       display.enableQuickRefresh(displaySettings.displayQuickRefreshTime, false);
-      display.init(115200);
+      displayInit();
    }
 
    display.setRotation(displaySettings.rotationText);
@@ -685,12 +706,12 @@ void displayTurnOn() {
 
    Serial.print(F("\n[EPD] Press to turn on Screen Loading - "));
    if (displaySettings.quickRefresh) {
-      display.init(115200);
+      displayInit();
       display.enableQuickRefresh(displaySettings.displayQuickRefreshTime, true);
    }
    else {
       display.enableQuickRefresh(0, false);
-      display.init(115200);
+      displayInit();
       foreGround = GxEPD_WHITE;
       backGround = GxEPD_BLACK;
       fullColor = true;
