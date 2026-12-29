@@ -19,8 +19,8 @@ if sys.platform == "win32":
         except Exception:
             pass
 
-DEFAULT_MODEL = "gemini-3.8-flash"
-FALLBACK_MODELS = ("gemini-3.7-flash", "gemini-3.6-flash", "gemini-3.5-flash", "gemini-flash-latest")
+DEFAULT_MODEL = "gemini-helium"
+FALLBACK_MODELS = ()
 
 # Environment variables whose values must never leave the runner
 SENSITIVE_ENV_KEYWORDS = ("SECRET", "KEY", "PASS", "TOKEN", "CREDENTIAL", "AUTH", "SSID")
@@ -111,7 +111,7 @@ def call_gemini(system_prompt, user_prompt, api_key, max_output_tokens=4096, tim
             with urllib.request.urlopen(request, timeout=timeout) as response:
                 data = json.loads(response.read().decode("utf-8"))
             parts = data["candidates"][0]["content"]["parts"]
-            text = "".join(p.get("text", "") for p in parts).strip()
+            text = "".join(p.get("text", "") for p in parts if not p.get("thought")).strip()
             if text:
                 return text, model
             last_error = f"{model}: leere Antwort"
