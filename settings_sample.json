@@ -3,6 +3,8 @@
   "motionWakeup": false,
   "chargerMode": false,
   "autoRotation": true,
+  "keepPictureOnError": false,
+  "noticeRotation": 0,
   "downloadUrl": "https://paperlesspaper.de/b?d=MY_DEVICE_ID",
   "httpAuthUser": "",
   "httpAuthPassword": ""

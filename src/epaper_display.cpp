@@ -483,22 +483,123 @@ int setImageFromRows(ImageRowRewind rewind, ImageRowReader readRow, void *contex
 }
 #endif
 
+// ---------------------------------------------------------------------------
+// Notice over a stored picture
+//
+// A small box with one line of text, drawn into the picture rows while they are
+// sent to the display. The stored picture itself is not changed. The box sits at
+// the bottom left corner as the viewer sees the picture: `rotation` says by how
+// many degrees (clockwise) the content is turned inside the stored raster, e.g. 90
+// for a landscape photo sent to a 13.3" frame that hangs in landscape.
+// ---------------------------------------------------------------------------
+struct PictureNotice
+{
+   GFXcanvas1 *canvas = nullptr; // the box in viewer coordinates, 1 = black
+   int x = 0, y = 0, w = 0, h = 0;
+   int rotation = 0;
+};
+
+// stored raster (IMG_WIDTH x IMG_HEIGHT) -> viewer coordinates
+static inline void noticeToViewer(int rotation, int ix, int iy, int &vx, int &vy) {
+   switch (rotation) {
+   case 90:
+      vx = iy;
+      vy = (IMG_WIDTH - 1) - ix;
+      break;
+   case 180:
+      vx = (IMG_WIDTH - 1) - ix;
+      vy = (IMG_HEIGHT - 1) - iy;
+      break;
+   case 270:
+      vx = (IMG_HEIGHT - 1) - iy;
+      vy = ix;
+      break;
+   default:
+      vx = ix;
+      vy = iy;
+   }
+}
+
+static bool noticeBegin(PictureNotice &notice, const char *text, int rotation) {
+   notice.rotation = rotation;
+   const bool sideways = (rotation == 90 || rotation == 270);
+   const int viewW = sideways ? IMG_HEIGHT : IMG_WIDTH;
+   const int viewH = sideways ? IMG_WIDTH : IMG_HEIGHT;
+   const int pad = 8, margin = 12, border = 2;
+   u8g2_for_adafruit_gfx.setFont(FONT_BIG);
+   const int textW = u8g2_for_adafruit_gfx.getUTF8Width(text);
+   const int ascent = u8g2_for_adafruit_gfx.getFontAscent();
+   const int descent = u8g2_for_adafruit_gfx.getFontDescent(); // negative
+   notice.w = min(viewW - 2 * margin, textW + 2 * (pad + border));
+   notice.h = (ascent - descent) + 2 * (pad + border);
+   notice.x = margin;
+   notice.y = viewH - margin - notice.h;
+   notice.canvas = new GFXcanvas1(notice.w, notice.h);
+   if (!notice.canvas || !notice.canvas->getBuffer()) {
+      Serial.println("[EPD] Not enough memory for the notice, picture is shown without it");
+      delete notice.canvas;
+      notice.canvas = nullptr;
+      return false;
+   }
+   notice.canvas->fillScreen(0);
+   for (int b = 0; b < border; b++)
+      notice.canvas->drawRect(b, b, notice.w - 2 * b, notice.h - 2 * b, 1);
+   u8g2_for_adafruit_gfx.begin(*notice.canvas);
+   u8g2_for_adafruit_gfx.setFont(FONT_BIG);
+   u8g2_for_adafruit_gfx.setFontMode(1);
+   u8g2_for_adafruit_gfx.setForegroundColor(1);
+   u8g2_for_adafruit_gfx.setCursor(border + pad, border + pad + ascent);
+   u8g2_for_adafruit_gfx.print(text);
+   u8g2_for_adafruit_gfx.begin(display); // all other texts go to the display again
+   return true;
+}
+
+static void noticeEnd(PictureNotice &notice) {
+   delete notice.canvas;
+   notice.canvas = nullptr;
+}
+
+// row: one row of the stored raster, IMG_WIDTH pixels, 2 per byte (high nibble first)
+static void noticeApplyRow(const PictureNotice &notice, uint8_t *row, int imgRow) {
+   for (int ix = 0; ix < IMG_WIDTH; ix++) {
+      int vx, vy;
+      noticeToViewer(notice.rotation, ix, imgRow, vx, vy);
+      if (vx < notice.x || vx >= notice.x + notice.w || vy < notice.y || vy >= notice.y + notice.h)
+         continue;
+      const uint8_t color = notice.canvas->getPixel(vx - notice.x, vy - notice.y) ? 0x0 : 0x6; // black on white
+      uint8_t &b = row[ix / 2];
+      b = (ix % 2 == 0) ? (uint8_t)((b & 0x0F) | (color << 4)) : (uint8_t)((b & 0xF0) | color);
+   }
+}
+
 struct StoredRows
 {
    StoreFile *file;
    uint32_t offset;
+   const PictureNotice *notice; // nullptr: the picture as stored
+   uint32_t pos;                // bytes read since the last rewind
 };
 
 static bool storedRowsRewind(void *context) {
    StoredRows *rows = (StoredRows *)context;
+   rows->pos = 0;
    return rows->file->seek(rows->offset);
 }
 
 static bool storedRowsRead(void *context, uint8_t *row, int len) {
-   return ((StoredRows *)context)->file->read(row, len) == (uint32_t)len;
+   StoredRows *rows = (StoredRows *)context;
+   if (rows->file->read(row, len) != (uint32_t)len)
+      return false;
+   if (rows->notice && rows->notice->canvas) {
+      const int rowBytes = IMG_WIDTH / 2; // callers read whole rows
+      for (int off = 0; off + rowBytes <= len; off += rowBytes)
+         noticeApplyRow(*rows->notice, row + off, (rows->pos + off) / rowBytes);
+   }
+   rows->pos += len;
+   return true;
 }
 
-int setImageFromFS(String fileName, bool doRefresh) {
+int setImageFromFS(String fileName, bool doRefresh, const char *notice, int noticeRotation) {
    int result = -1;
    StoreFile imageFile;
    if (!imageFile.openRead(fileName.c_str())) {
@@ -508,8 +609,12 @@ int setImageFromFS(String fileName, bool doRefresh) {
       const int offsetData = storedImageOffset(imageFile);
       if (offsetData >= 0) {
          Serial.printf("[BMP] Loading Image H: %d W: %d\n", EPD_HEIGHT, EPD_WIDTH);
-         StoredRows rows = {&imageFile, (uint32_t)offsetData};
+         PictureNotice box;
+         if (notice && noticeBegin(box, notice, noticeRotation))
+            Serial.printf("[EPD] Notice over the picture: '%s' (rotation %d)\n", notice, noticeRotation);
+         StoredRows rows = {&imageFile, (uint32_t)offsetData, box.canvas ? &box : nullptr, 0};
          result = setImageFromRows(storedRowsRewind, storedRowsRead, &rows, doRefresh);
+         noticeEnd(box);
       }
    }
    // Stable marker line for the HIL testbench (0 = image shown, <0 = error)

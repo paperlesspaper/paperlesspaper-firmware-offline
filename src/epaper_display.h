@@ -72,7 +72,9 @@ void displayOverlays(DisplayType &display, DisplayInfo displayData, bool invertC
 typedef bool (*ImageRowRewind)(void *context);
 typedef bool (*ImageRowReader)(void *context, uint8_t *row, int len);
 int setImageFromRows(ImageRowRewind rewind, ImageRowReader readRow, void *context, bool doRefresh = true); // doRefresh: 13.3" only
-int setImageFromFS(String fileName, bool doRefresh = true);
+// notice: optional one-line text in a small box over the picture (the stored picture is not changed),
+// noticeRotation: how the picture content is turned in the stored raster (0, 90, 180, 270 degrees clockwise)
+int setImageFromFS(String fileName, bool doRefresh = true, const char *notice = nullptr, int noticeRotation = 0);
 void displayNoiseTest(int16_t x = 0, int16_t y = 0, int16_t w = 0, int16_t h = 0, bool doQuickRefresh = false);
 void displayWipe(bool quick);
 void displaySetText(String info, bool isBlackboard, bool quickRefresh = true, String info2 = ""); // info2: second, smaller line

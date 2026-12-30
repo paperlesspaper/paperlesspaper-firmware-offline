@@ -104,6 +104,12 @@ Details:
 - **Caching:** if the server sends an `ETag` (preferred) or `Last-Modified` header, an unchanged image is neither written to flash nor refreshed on the display. Without these headers the frame downloads the file every time and compares it with the last one (checksum): an unchanged image is not refreshed.
 - **Server-controlled interval:** the response header `X-OpenPaper-Sleep-Seconds` (60–86400) sets the time until the next wake-up.
 - **Errors:** if the download fails, the frame shows an error message once and tries again after 5 minutes, then 15 minutes, then 1 hour, and from then on at the update interval (at least 1 hour). A press of the reset button starts over.
+- **Keep the picture on errors (optional):** with **Bild bei Fehlern behalten** in the Web UI, or `keepPictureOnError` in the [settings JSON](#remote-settings-json), the last picture stays on the display instead of the error message:
+  - after the first failure nothing changes (a short WiFi dropout is not noticed),
+  - from the second failure in a row the picture is drawn once more with a small notice in the bottom left corner ("No new picture: WiFi or server not reachable"),
+  - after the next successful download the picture is drawn without the notice.
+
+  Without a stored picture (or when the downloaded file was not readable) the frame still shows the full error message. If the frame hangs sideways and the pictures are turned in the raster, `noticeRotation` in the settings JSON puts the notice upright.
 - **Not set up:** without WiFi credentials or a download URL, and without a picture in the gallery, the frame shows a setup hint once and sleeps until the reset button is pressed.
 - **Motion wake-up (optional):** the frame also updates when it is moved.
 - **Low battery:** below 4.0 V (4 AA cells) without USB power the frame skips updates to protect the batteries. It says so once on the display.
@@ -139,6 +145,8 @@ Enter a **Settings-JSON-URL** in the Web UI to manage the frame from your server
   "motionWakeup": false,
   "chargerMode": false,
   "autoRotation": true,
+  "keepPictureOnError": false,
+  "noticeRotation": 0,
   "downloadUrl": "http://my-server.local/image.bmp",
   "httpAuthUser": "",
   "httpAuthPassword": ""
@@ -152,6 +160,8 @@ Enter a **Settings-JSON-URL** in the Web UI to manage the frame from your server
 | `httpAuthUser`, `httpAuthPassword` | HTTP Basic Auth for the image download |
 | `motionWakeup` | Update when the frame is moved |
 | `autoRotation` | Rotate the image according to the orientation sensor |
+| `keepPictureOnError` | `true`: after failed updates keep the last picture with a small notice instead of the full error message. Default `false`. |
+| `noticeRotation` | `0`, `90`, `180` or `270`: how many degrees (clockwise) the pictures are turned in the display raster. Only used to draw the "no new picture" notice upright, e.g. `90` for landscape photos on a 13.3" frame that hangs in landscape. Default `0`. |
 | `chargerMode` | `false` switches charging over USB-C off. `true` is ignored: charging normal batteries is dangerous, so it can only be switched on in the Web UI (**Gerät**), which asks whether NiMH batteries are inserted. |
 
 All keys are optional. The button **Prüfen** in the Web UI shows the file and applies it directly.
@@ -259,6 +269,7 @@ UUID suffix: `-0000-0000-0000-000000000001`.
 | `1000000d` | Firmware version | read | Version of the running firmware |
 | `1000000e` | Gallery state | read, notify | JSON, see [Gallery](#gallery-1) below |
 | `1000000f` | Read data | read | Next chunk (up to 500 bytes) of the stream opened with `READ:…` |
+| `10000010` | Keep picture on error | read, write | `1` / `0`. Stored immediately. |
 
 Texts (URLs, HTTP user and password) may be up to 128 characters long. Longer values and timeouts outside the range are ignored. Send `SAVE_SETTINGS` to store the written values permanently.
 

@@ -94,6 +94,12 @@
 #define LENGTH(x) (strlen(x) + 1) // length of char string
 #define EEPROM_SIZE 2048          // EEPROM size
 #define EEPROM_SETTINGS_ADR 500   // start address to store settings
+#ifndef PICTURE_NOTICE_TEXT
+#define PICTURE_NOTICE_TEXT "No new picture: WiFi or server not reachable"
+#endif
+#ifndef PICTURE_NOTICE_AFTER_FAILURES
+#define PICTURE_NOTICE_AFTER_FAILURES 2 // failed updates in a row before the notice is drawn
+#endif
 #define BLE_BUFFER_SIZE 32768
 #define UPLOAD_MIN_WINDOW 4096      // smallest receive buffer of an upload
 #define UPLOAD_HEAP_RESERVE 24576   // heap that stays free next to the receive buffer
@@ -166,6 +172,8 @@ Settings settings = {
     .settingsUrl = "",
     .settingsLastModified = "",
     .autoRotation = true,
+    .keepPictureOnError = false,
+    .noticeRotation = 0,
     .forceDownload = false,
     .skipSetupMode = false};
 
@@ -1265,6 +1273,8 @@ void saveSettingsToFlash(int startAddr) {
    writeStringToFlash(settings.settingsUrl.c_str(), startAddr + 555, maxLen, false);
    writeStringToFlash(settings.settingsLastModified.c_str(), startAddr + 685, maxLen, false);
    writeIntToFlash(settings.autoRotation, startAddr + 815, false);
+   writeIntToFlash(settings.noticeRotation, startAddr + 820, false);
+   writeIntToFlash(settings.keepPictureOnError, startAddr + 825, false);
    EEPROM.commit();
    Serial.println("[MEM] Settings saved to EEPROM");
 }
@@ -1287,6 +1297,9 @@ void restoreSettingsToFlash(int startAddr) {
    settings.settingsLastModified = readStringFromFlash(startAddr + 685);
    int autoRot = readIntFromFlash(startAddr + 815);
    settings.autoRotation = (autoRot == 0) ? false : true;
+   const int noticeRot = readIntFromFlash(startAddr + 820); // an older or empty memory gives 0
+   settings.noticeRotation = (noticeRot == 90 || noticeRot == 180 || noticeRot == 270) ? noticeRot : 0;
+   settings.keepPictureOnError = readIntFromFlash(startAddr + 825) == 1; // only a clean 1: off after an update from an older firmware
    Serial.println("[MEM] Settings restored from EEPROM");
    if (DEBUG_FLAG) {
       Serial.printf("[MEM] Settings - BatteryWarning: %d WifiWarning: %d SleepDisabled: %d ImageMode: %d MotionWakeup: %d ChargerMode: %d\n", settings.showBatteryWarning, settings.showWifiWarning, settings.sleepDisabled, settings.imageMode, settings.motionWakeup, settings.chargerMode);
@@ -1814,6 +1827,12 @@ void gattWrite(NimBLECharacteristic *pCharacteristic) {
       Serial.printf("[BLE] Auto Rotation updated to: %d\n", settings.autoRotation);
       saveSettingsToFlash(EEPROM_SETTINGS_ADR);
    }
+   else if (uuidStr == "10000010-0000-0000-0000-000000000001") {
+      String val = attrVal.c_str();
+      settings.keepPictureOnError = (val == "1" || val == "true");
+      Serial.printf("[BLE] Keep picture on error updated to: %d\n", settings.keepPictureOnError);
+      saveSettingsToFlash(EEPROM_SETTINGS_ADR);
+   }
    else if (uuidStr == "1000000b-0000-0000-0000-000000000001") {
       if (!bleValueFits(attrVal, MAX_SETTING_STRING_LEN, "Settings URL"))
          return;
@@ -2234,6 +2253,7 @@ bool BleInit(String deviceId, bool enable) {
    NimBLECharacteristic *motionWakeupCharacteristic = epaperSettingsService->createCharacteristic("10000009-0000-0000-0000-000000000001", NIMBLE_PROPERTY::READ | NIMBLE_PROPERTY::WRITE);
    NimBLECharacteristic *chargerModeCharacteristic = epaperSettingsService->createCharacteristic("1000000a-0000-0000-0000-000000000001", NIMBLE_PROPERTY::READ | NIMBLE_PROPERTY::WRITE);
    NimBLECharacteristic *autoRotationCharacteristic = epaperSettingsService->createCharacteristic("1000000c-0000-0000-0000-000000000001", NIMBLE_PROPERTY::READ | NIMBLE_PROPERTY::WRITE);
+   NimBLECharacteristic *keepPictureCharacteristic = epaperSettingsService->createCharacteristic("10000010-0000-0000-0000-000000000001", NIMBLE_PROPERTY::READ | NIMBLE_PROPERTY::WRITE);
    NimBLECharacteristic *fwVersionCharacteristic = epaperSettingsService->createCharacteristic("1000000d-0000-0000-0000-000000000001", NIMBLE_PROPERTY::READ);
    galleryStateCharacteristic = epaperSettingsService->createCharacteristic("1000000e-0000-0000-0000-000000000001", NIMBLE_PROPERTY::READ | NIMBLE_PROPERTY::NOTIFY);
    NimBLECharacteristic *readDataCharacteristic = epaperSettingsService->createCharacteristic("1000000f-0000-0000-0000-000000000001", NIMBLE_PROPERTY::READ);
@@ -2252,6 +2272,7 @@ bool BleInit(String deviceId, bool enable) {
    motionWakeupCharacteristic->setCallbacks(&chrCallbacks);
    chargerModeCharacteristic->setCallbacks(&chrCallbacks);
    autoRotationCharacteristic->setCallbacks(&chrCallbacks);
+   keepPictureCharacteristic->setCallbacks(&chrCallbacks);
    readDataCharacteristic->setCallbacks(&chrCallbacks);
 
    // Services are started when the server is started
@@ -2281,6 +2302,7 @@ bool BleInit(String deviceId, bool enable) {
    motionWakeupCharacteristic->setValue(settings.motionWakeup ? "1" : "0");
    chargerModeCharacteristic->setValue(settings.chargerMode ? "1" : "0");
    autoRotationCharacteristic->setValue(settings.autoRotation ? "1" : "0");
+   keepPictureCharacteristic->setValue(settings.keepPictureOnError ? "1" : "0");
    fwVersionCharacteristic->setValue(SOFTWARE_VERSION);
    galleryStateCharacteristic->setValue(Gallery::stateJson().c_str());
 
@@ -3620,6 +3642,22 @@ void fetchRemoteSettings() {
             settings.autoRotation = doc["autoRotation"];
             changed = true;
          }
+         if (doc["keepPictureOnError"].is<bool>()) {
+            settings.keepPictureOnError = doc["keepPictureOnError"];
+            changed = true;
+         }
+         if (doc["noticeRotation"].is<int>()) {
+            const int rot = doc["noticeRotation"];
+            if (rot == 0 || rot == 90 || rot == 180 || rot == 270) {
+               if (rot != settings.noticeRotation) {
+                  settings.noticeRotation = rot;
+                  changed = true;
+               }
+            }
+            else {
+               Serial.println("[HTTP] noticeRotation must be 0, 90, 180 or 270, ignored.");
+            }
+         }
          if (doc["downloadUrl"].is<String>()) {
             String newDownloadUrl = doc["downloadUrl"].as<String>();
             if (newDownloadUrl.length() > MAX_SETTING_STRING_LEN) {
@@ -4037,12 +4075,38 @@ void loop() {
          Serial.println("[IMAGE] Not rendering, image not modified");
       }
       else {
-         showNotice(DISPLAY_ERROR_TEXT, "Error: Picture download failed, please try again");
+         // keepPictureOnError: keep the last picture. A failed download never touches the stored picture (it is
+         // downloaded into a separate slot first), so it can be shown again with a small notice.
+         // A single failure (a short WiFi dropout) leaves the display alone; the retry follows
+         // in a few minutes. Without the setting or without a stored picture the full error text is shown.
+         const uint8_t failuresNow = (failedUpdates < 255) ? failedUpdates + 1 : 255;
+         bool displayChanged = false;
+         if (!settings.keepPictureOnError || !hasValidFlashImage(fileName.c_str())) {
+            showNotice(DISPLAY_ERROR_TEXT, "Error: Picture download failed, please try again");
+            displayChanged = true;
+         }
+         else if (failuresNow < PICTURE_NOTICE_AFTER_FAILURES && displayContent() == DISPLAY_PICTURE) {
+            Serial.printf("[MAIN] Update failed (%u in a row), the picture stays\n", failuresNow);
+         }
+         else if (displayContent() == DISPLAY_PICTURE_NOTICE && !settings.forceDownload) {
+            Serial.println("[MAIN] Update failed, the notice is already on the display");
+         }
+         else {
+            WiFi.disconnect(true);
+            if (setImageFromFS(fileName, true, PICTURE_NOTICE_TEXT, settings.noticeRotation) == 0) {
+               setDisplayContent(DISPLAY_PICTURE_NOTICE);
+               displayChanged = true;
+            }
+            else {
+               showNotice(DISPLAY_ERROR_TEXT, "Error: Picture download failed, please try again");
+               displayChanged = true;
+            }
+         }
          setSuccess = -1;
-         // The error text has replaced the picture. Forget the validator of the stored picture:
+         // The display no longer shows the plain picture. Forget the validator of the stored picture:
          // otherwise the next successful request is answered with "not modified" (HTTP 304),
-         // nothing is drawn and the error text stays on the display.
-         if (settings.lastModified.length() > 0) {
+         // nothing is drawn and the notice stays on the display.
+         if (displayChanged && settings.lastModified.length() > 0) {
             settings.lastModified = "";
             saveSettingsToFlash(EEPROM_SETTINGS_ADR);
          }
